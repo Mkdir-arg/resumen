@@ -86,6 +86,7 @@ MATERIALE:
 ${String(b.material || '')}
 """`;
 }
+const selTxt = x => { const a = (Array.isArray(x) ? x : [x]).map(n => n | 0).filter(n => n > 0).slice(0, 60); return a.length ? `\nVerónica ha selezionato ${a.length > 1 ? 'i blocchi ' + a.join(', ') : 'il blocco ' + a[0]}: "questo", "questi", "qui", "la tabella", ecc. si riferiscono a ${a.length > 1 ? 'quei blocchi' : 'quel blocco'}.\n` : ''; };
 function msgEditar(b) {
   const m = materia(b), hist = Array.isArray(b.historial) ? b.historial.slice(-8).map(h => `${h.de === 'v' ? 'Verónica' : 'Tu'}: ${clip(h.texto, 600)}`).join('\n') : '';
   return `${PROMPT}\n\n${MATERIA[m]}\n\nAdesso NON devi riassumere: devi MODIFICARE un riassunto già fatto, come chiede Verónica (scrive in italiano o in spagnolo).
@@ -100,8 +101,9 @@ Regole:
 - Tocca solo ciò che serve: non riscrivere blocchi che non c'entrano. Per cambiare l'interno di un riquadro, sostituisci tutto il blocco del riquadro.
 - "Un punto da cui escono N frecce" = un item con N complementi in "c" (l'app disegna le frecce). Cose che convergono = "j". Tabella con colonne e righe = "grid". Riquadro con titolo = "box".
 - Mantieni il tuo stile (scala, pezzi brevi, abbreviazioni ogni tanto). Non inventare contenuti: se servono informazioni nuove prendile dal MATERIALE; se non ci sono, lascia "…" e dillo in "msg".
+- Ogni blocco può avere "dx": numero intero che lo sposta a destra (positivo) o a sinistra (negativo) a passi di circa 0,6 cm. Se Verónica chiede di spostare qualcosa a destra/sinistra, cambia "dx" e non toccare il resto. Mantieni i "dx" che ci sono già.
 - Finisci sempre con una riga "msg".
-${b.seleccion ? `\nVerónica ha selezionato il blocco ${b.seleccion | 0}: "questo", "qui", "la tabella", ecc. si riferiscono a quel blocco.\n` : ''}${hist ? `\nCONVERSAZIONE PRECEDENTE:\n${hist}\n` : ''}
+${selTxt(b.seleccion)}${hist ? `\nCONVERSAZIONE PRECEDENTE:\n${hist}\n` : ''}
 RIASSUNTO:
 ${clip(b.lineas, 200000)}
 ${b.material ? `\nMATERIALE (solo come fonte per aggiunte):\n"""\n${clip(b.material, 60000)}\n"""\n` : ''}

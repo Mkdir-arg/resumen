@@ -173,6 +173,7 @@
     let bi = -1;
     for (const b of blocks || []) {
       tag(++bi);
+      const dx = (Number(b.dx) || 0) * STEP, sh = v => Math.max(0, Math.min(W - 60, v + dx));
       if (!b || typeof b !== 'object') continue;
       if (b.title != null) {
         numId = null; ctx.pendingConn = null;
@@ -181,27 +182,27 @@
         ctx.lines.push({ type: 'p', left: 0, runs: [] });
       } else if (b.section != null) {
         numId = null; ctx.itemX = MARK.section.text; ctx.pendingConn = null;
-        ctx.lines.push({ type: 'p', left: ctx.itemX, mark: { abs: b.mark === 'dash' ? 'dash' : 'section' }, runs: styled(parseInline(b.section), true, true) });
+        ctx.lines.push({ type: 'p', left: sh(ctx.itemX), mark: { abs: b.mark === 'dash' ? 'dash' : b.mark === 'tilde' ? 'tilde' : 'section' }, runs: styled(parseInline(b.section), true, true) });
       } else if (b.heading != null) {
         const x = ctx.itemX + lv(18) * (b.indent != null ? b.indent : 1);
-        ctx.lines.push({ type: 'p', left: x, runs: styled(parseInline(b.heading), b.b !== false, b.u !== false) });
+        ctx.lines.push({ type: 'p', left: sh(x), runs: styled(parseInline(b.heading), b.b !== false, b.u !== false) });
       } else if (b.item != null) {
         const mk = MARK[b.mark] || MARK.dash;
         const mark = { abs: mk.abs };
         if (mk.abs === 'num') { if (numId == null) numId = reg.newNum(); mark.numId = numId; }
         ctx.itemX = mk.text; ctx.pendingConn = null;
-        const rows = [], marks = []; place(b.item, mk.text, 0, rows, W, marks);
-        pushRows(rows, mk.text, mark, marks);
+        const rows = [], marks = []; place(b.item, sh(mk.text), 0, rows, W, marks);
+        pushRows(rows, sh(mk.text), mark, marks);
       } else if (b.tree != null || b.text != null) {
         const raw = b.tree != null ? b.tree : b.text;
         let x = ctx.itemX + lv(18) + STEP * (b.indent || 0);
         x = afterConn(Math.min(x, W - 160), raw, b.indent != null);
-        const rows = [], marks = []; place(raw, x, 0, rows, W, marks);
+        const rows = [], marks = []; place(raw, sh(x), 0, rows, W, marks);
         pushRows(rows, ctx.itemX, null, marks);
       } else if (b.conn != null) {
         const runs = parseInline(b.conn); const w = width(runs);
         // medido en 559 conectores: van en una columna casi fija, apenas a la derecha del centro de la hoja (x≈414 de 770)
-        const cx = Math.max(ctx.itemX + w / 2, Math.min(W - w / 2, W * 0.538));
+        const cx = Math.max(w / 2, Math.min(W - w / 2, Math.max(ctx.itemX + w / 2, W * 0.538) + dx));
         const ax = cx - w / 2 - 5;
         pushRows([[{ x: cx - w / 2, runs }]], ctx.itemX, null, b.arrow === false ? [] : [{ r0: 0, arrow: true, path: [['M', ax, -0.3], ['L', ax, 0.85]] }]);
         ctx.pendingConn = cx;
@@ -212,7 +213,7 @@
         const last = ctx.lines[ctx.lines.length - 1];
         if (last && last.type === 'p' && last.runs.length) ctx.lines.push({ type: 'p', left: ctx.itemX, runs: [] });
         const rowsIn = b.grid.filter(Array.isArray), n = Math.max(1, ...rowsIn.map(r => r.length));
-        const ind = b.full ? 0 : Math.min(ctx.itemX, lv(36)), colW = (W - ind) / n, inner = colW - 18;
+        const ind = Math.max(0, Math.min(W * 0.6, (b.full ? 0 : Math.min(ctx.itemX, lv(36))) + dx)), colW = (W - ind) / n, inner = colW - 18;
         const cellLines = (c, head) => {
           if (c && typeof c === 'object') return layout(c.blocks || [], inner, Math.min(scale, n > 1 ? 0.5 : 0.75), reg);
           const t = String(c == null ? '' : c).trim(); if (!t) return [];
@@ -226,7 +227,7 @@
         const last = ctx.lines[ctx.lines.length - 1];
         if (last && last.type === 'p' && last.runs.length) ctx.lines.push({ type: 'p', left: ctx.itemX, runs: [] });
         const cols = Array.isArray(b.box) ? b.box : [b.box];
-        const ind = b.full ? 0 : Math.min(ctx.itemX, lv(36));
+        const ind = Math.max(0, Math.min(W * 0.6, (b.full ? 0 : Math.min(ctx.itemX, lv(36))) + dx));
         const colW = (W - ind) / cols.length, inner = colW - 18;
         const cells = cols.map(c => layout(c.blocks || [], inner, Math.min(scale, cols.length > 1 ? 0.5 : 0.75), reg));
         ctx.lines.push({ type: 'tbl', ind, colW, n: cols.length, header: cols.some(c => c.title) ? cols.map(c => c.title || '') : null, rows: [cells] });
