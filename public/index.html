@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Riassunti Verónica</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400&family=Tinos:ital,wght@0,400;0,700;1,400&family=Kalam:wght@400;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: herramienta de estudio, tranquila y precisa, con un guiño a mano
+   IDEA: la hoja impresa sobre el escritorio, esperando las flechas en birome azul
+   PICTURE: la hoja A4 horizontal con el resumen real, a escala
+   COLOUR and TYPE: papel blanco, mesa gris cálido, tinta azul de birome #2346c9; Kalam para lo manuscrito, Source Sans 3 para la interfaz, Carlito (= Calibri) en la hoja
+   LAYOUT: panel de carga a la izquierda, hoja a la derecha; en móvil se apilan */
+:root{color-scheme:light dark;--bg:light-dark(#eceae4,#17181b);--panel:light-dark(#ffffff,#222428);--ink:light-dark(#1c1f26,#e9e8e3);--mute:light-dark(#5d6270,#a3a7b0);--line:light-dark(#d9d6cd,#363941);--pen:light-dark(#2346c9,#8aa2ff);--ok:light-dark(#1d7a46,#6fd29b);--err:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:22px max(4vw,16px) 6px}
+.top h1{margin:0;font:700 clamp(30px,4vw,44px)/1.05 Kalam,cursive;color:var(--pen)}
+.top p{margin:0;color:var(--mute)}
+.wrap{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:22px;padding:14px max(4vw,16px) 40px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:14px;position:sticky;top:12px}
+@media(max-width:900px){.panel{position:static}}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:20px 14px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+.drop:hover,.drop.over{border-color:var(--pen);background:color-mix(in srgb,var(--pen) 6%,transparent)}
+.drop b{display:block;font-size:17px}.drop span{color:var(--mute);font-size:14px}
+.drop input{display:none}
+.files{display:grid;gap:6px;margin:0;padding:0;list-style:none;font-size:14px}
+.files li{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:8px}
+.files li em{color:var(--mute);font-style:normal;white-space:nowrap}
+.files button{border:0;background:none;color:var(--mute);cursor:pointer;min-width:28px}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+label.f input,label.f textarea,label.f select{border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-size:16px;background:transparent}
+label.f textarea{min-height:70px;resize:vertical}
+details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:28px}
+.btn{min-height:46px;border-radius:10px;border:1px solid var(--pen);background:var(--pen);color:#fff;font-weight:700;cursor:pointer;font-size:16px}
+.btn.alt{background:transparent;color:var(--pen)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.drop:focus-visible{outline:3px solid color-mix(in srgb,var(--pen) 45%,transparent);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row .btn{flex:1}
+.status{font-size:14px;color:var(--mute);min-height:20px}
+.status.err{color:var(--err)}.status.ok{color:var(--ok)}
+.bar{height:6px;border-radius:9px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--pen);transition:width .3s}
+.note{font-size:13px;color:var(--mute);margin:0}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;min-height:32px;cursor:pointer}.chk input{width:20px;height:20px;accent-color:var(--pen)}
+</style>
+<style>
+.login{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(6px);display:grid;place-items:center;z-index:9;padding:16px}
+.login[hidden]{display:none}
+.login form{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px;display:grid;gap:14px;width:min(360px,100%)}
+.login h2{margin:0;font:700 28px/1.1 Kalam,cursive;color:var(--pen)}
+.login p{margin:0;font-size:14px;color:var(--err);min-height:20px}
+</style>
+<div class="login" id="login" hidden><form id="loginf">
+  <h2>Riassunti · Verónica</h2>
+  <label class="f">Contraseña<input type="password" id="clave" autocomplete="current-password" required></label>
+  <button class="btn">Entrar</button><p id="lmsg" role="alert"></p>
+</form></div>
+<header class="top">
+  <h1>Riassunti · stile Verónica</h1>
+  <p>Cargá el material, tocá Procesar y bajá el Word listo para imprimir y completar con flechas.</p>
+</header>
+<main class="wrap">
+  <section class="panel" aria-label="Material">
+    <label class="drop" id="drop" tabindex="0">
+      <input type="file" id="file" multiple accept=".pdf,.docx,.pptx,.txt,.md">
+      <b>Arrastrá el material acá</b>
+      <span>PDF, Word, PowerPoint o texto · o tocá para elegir</span>
+    </label>
+    <ul class="files" id="files"></ul>
+    <details>
+      <summary>…o pegar el texto directamente</summary>
+      <label class="f">Texto<textarea id="paste" placeholder="Incollare qui il testo del capitolo…"></textarea></label>
+    </details>
+    <label class="f">Materia / formato
+      <select id="prof"><option value="calibri">Psicología clínica · Farmacología (Calibri 11)</option><option value="times">Psicología del desarrollo (Times New Roman 12)</option></select></label>
+    <label class="chk"><input type="checkbox" id="marks" checked> Dibujar flechas y llaves (como las de Verónica)</label>
+    <label class="f">Título del resumen (opcional)<input id="titulo" placeholder="es. FARMACODINAMICA"></label>
+    <label class="f">Indicaciones extra (opcional)<textarea id="extra" placeholder="es. más corto, hacer recuadro de confronto entre…"></textarea></label>
+    <button class="btn" id="go" disabled>Procesar</button>
+    <div class="bar" aria-hidden="true"><i id="prog"></i></div>
+    <div class="status" id="status" role="status"></div>
+    <div class="row">
+      <button class="btn alt" id="dl" disabled>Descargar Word</button>
+    </div>
+    <p class="note">Versión 0.3: las imágenes del libro todavía no se copian al resumen.</p>
+  </section>
+  <style>
+  .desk{display:grid;gap:18px;justify-items:center}
+  .scale{width:100%;overflow:hidden}
+  .sheet{width:842pt;min-height:595pt;background:#fff;color:#000;padding:36pt;box-shadow:0 1px 2px rgba(0,0,0,.08),0 12px 30px rgba(0,0,0,.12);transform-origin:top left;font:11pt/1.316 Carlito,Calibri,sans-serif}
+  .sheet .ln{white-space:pre;position:relative}
+  .sheet .mk-svg{position:absolute;overflow:visible;pointer-events:none}
+  .sheet .mk{position:absolute;margin-left:-18pt;font-style:normal}
+  .sheet .ar{font-size:10pt}
+  .sheet table.bx{border-collapse:collapse;table-layout:fixed;margin-block:0}
+  .sheet .bx td,.sheet .bx th{border:.75pt solid #000;vertical-align:top;padding:0 5.4pt;text-align:left}
+  .sheet .bx th{font-size:12pt;text-align:center}
+  .empty{color:#8a8f99;font:400 22px/1.4 Kalam,cursive;text-align:center;padding-top:150pt}
+  .empty svg{display:block;margin:0 auto 10px}
+  </style>
+  <section class="desk" aria-label="Vista previa">
+    <div class="scale" id="scale"><div class="sheet" id="sheet">
+      <div class="empty" id="empty">
+        <svg width="260" height="90" viewBox="0 0 260 90" fill="none" stroke="#2346c9" stroke-width="2.2" stroke-linecap="round"><path d="M20 20h70M108 20h60M108 44h70M190 44h50M108 68h40"/><path d="M92 22c8 4 10 14 14 20" stroke-dasharray="3 5"/><path d="M178 46c4 2 7 3 10 0" stroke-dasharray="3 5"/><path d="M100 39l6 4-1-7"/></svg>
+        Acá aparece la hoja, lista para imprimir
+      </div>
+      <div id="out"></div>
+    </div></div>
+  </section>
+</main>
+
+<script src="vendor/jszip.min.js"></script>
+<script src="vendor/mammoth.browser.min.js"></script>
+<script src="vendor/pdf.worker.min.js"></script>
+<script src="vendor/pdf.min.js"></script>
+<script src="engine.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const files = []; let blocks = [], busy = false, sample = null, downloads = null;
+
+// ---- escala de la hoja
+const fit = () => { const s = $('sheet'), w = $('scale').clientWidth, k = Math.min(1, w / s.offsetWidth); s.style.transform = `scale(${k})`; $('scale').style.height = s.offsetHeight * k + 'px'; };
+const ro = new ResizeObserver(fit); ro.observe($('scale'));
+
+// ---- archivos
+const human = n => n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
+function renderFiles() {
+  $('files').innerHTML = '';
+  files.forEach((f, i) => {
+    const li = document.createElement('li');
+    const s = document.createElement('span'); s.textContent = f.name;
+    const e = document.createElement('em'); e.textContent = human(f.size);
+    const x = document.createElement('button'); x.textContent = '✕'; x.setAttribute('aria-label', 'Quitar ' + f.name);
+    x.onclick = () => { files.splice(i, 1); renderFiles(); };
+    li.append(s, e, x); $('files').append(li);
+  });
+  ready();
+}
+function add(list) { for (const f of list) if (/\.(pdf|docx|pptx|txt|md)$/i.test(f.name)) files.push(f); renderFiles(); }
+$('file').onchange = e => { add(e.target.files); e.target.value = ''; };
+const dz = $('drop');
+dz.ondragover = e => { e.preventDefault(); dz.classList.add('over'); };
+dz.ondragleave = () => dz.classList.remove('over');
+dz.ondrop = e => { e.preventDefault(); dz.classList.remove('over'); add(e.dataTransfer.files); };
+dz.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } };
+$('paste').oninput = () => ready();
+$('marks').onchange = () => show();
+$('prof').onchange = () => { try { localStorage.setItem('rv-prof', $('prof').value); } catch (e) { } show(); };
+try { const pv = localStorage.getItem('rv-prof'); if (pv) $('prof').value = pv; } catch (e) { }
+function ready() { $('go').disabled = busy || !sample || !(files.length || $('paste').value.trim()); }
+function status(t, cls) { $('status').textContent = t; $('status').className = 'status' + (cls ? ' ' + cls : ''); }
+function prog(p) { $('prog').style.width = Math.round(p * 100) + '%'; }
+
+// ---- extracción de texto
+async function readPdf(f) {
+  const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+  let out = '';
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const tc = await (await pdf.getPage(p)).getTextContent();
+    let lastY = null, line = '';
+    for (const it of tc.items) {
+      const y = it.transform ? Math.round(it.transform[5]) : lastY;
+      if (lastY !== null && y !== lastY) { out += line.trim() + '\n'; line = ''; }
+      line += it.str + (it.hasEOL ? '' : ''); lastY = y;
+    }
+    out += line.trim() + '\n\n';
+  }
+  return out;
+}
+async function readPptx(f) {
+  const z = await JSZip.loadAsync(await f.arrayBuffer());
+  const names = Object.keys(z.files).filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a, b) => +a.match(/\d+/)[0] - +b.match(/\d+/)[0]);
+  let out = '';
+  for (const n of names) {
+    const xml = new DOMParser().parseFromString(await z.file(n).async('string'), 'application/xml');
+    const paras = [...xml.getElementsByTagName('a:p')].map(p => [...p.getElementsByTagName('a:t')].map(t => t.textContent).join('')).filter(Boolean);
+    out += `--- Diapositiva ${n.match(/\d+/)[0]} ---\n${paras.join('\n')}\n\n`;
+  }
+  return out;
+}
+async function extract(f) {
+  if (/\.pdf$/i.test(f.name)) return readPdf(f);
+  if (/\.docx$/i.test(f.name)) return (await mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() })).value;
+  if (/\.pptx$/i.test(f.name)) return readPptx(f);
+  return f.text();
+}
+
+// ---- partes de ~4500 palabras, cortando en párrafos
+function chunks(text, max = 4500) {
+  const paras = text.split(/\n\s*\n/); const out = []; let cur = [], n = 0;
+  for (const p of paras) { const w = p.split(/\s+/).length; if (n + w > max && cur.length) { out.push(cur.join('\n\n')); cur = []; n = 0; } cur.push(p); n += w; }
+  if (cur.length) out.push(cur.join('\n\n'));
+  return out;
+}
+function parseLines(text) {
+  const out = [];
+  for (let l of text.split('\n')) { l = l.trim().replace(/,$/, ''); if (!l.startsWith('{')) continue; try { out.push(JSON.parse(l)); } catch (e) { } }
+  return out;
+}
+function show() {
+  $('empty').hidden = blocks.length > 0;
+  const r = VEngine.previewHtml(blocks, $('prof').value, { marks: $('marks').checked });
+  $('out').innerHTML = r.html;
+  const sh = $('sheet'); sh.style.fontFamily = r.font; sh.style.fontSize = r.pt + 'pt'; sh.style.lineHeight = r.lh; sh.style.paddingLeft = (36 + r.gutter) + 'pt';
+  fit();
+}
+
+$('go').onclick = async () => {
+  busy = true; ready(); $('dl').disabled = true; blocks = []; show(); prog(0.02);
+  try {
+    status('Leyendo el material…');
+    let text = '';
+    for (const f of files) text += `\n\n=== ${f.name} ===\n` + await extract(f);
+    if ($('paste').value.trim()) text += '\n\n' + $('paste').value.trim();
+    text = text.replace(/[ \t]+\n/g, '\n').trim();
+    if (text.split(/\s+/).length < 30) throw { message: 'No encontré texto en el material (¿es un PDF escaneado?).' };
+    const parts = chunks(text);
+    const titulo = $('titulo').value.trim(), extra = $('extra').value.trim();
+    for (let i = 0; i < parts.length; i++) {
+      status(parts.length > 1 ? `Resumiendo parte ${i + 1} de ${parts.length}…` : 'Resumiendo…');
+      const base = blocks.slice();
+      const res = await sample({ material: parts[i], parte: i + 1, total: parts.length, titulo, extra, prof: $('prof').value }, {
+        onText: ({ text }) => { const nb = parseLines(text); if (nb.length) { blocks = base.concat(nb); show(); } prog((i + Math.min(.95, text.length / 22000)) / parts.length); }
+      });
+      blocks = base.concat(parseLines(res.text));
+      show();
+      if (res.truncated) status('La respuesta se cortó: puede faltar el final de esta parte.', 'err');
+    }
+    prog(1);
+    if (!blocks.length) throw { message: 'Claude no devolvió un resumen con el formato esperado. Probá de nuevo.' };
+    try { localStorage.setItem('rv-last', JSON.stringify(blocks)); } catch (e) { }
+    status('Listo. Revisá la hoja y descargá el Word.', 'ok');
+    $('dl').disabled = false;
+  } catch (e) {
+    const m = e && e.code === 'rate_limited' ? 'Demasiados pedidos seguidos: esperá un minuto y probá de nuevo.' : (e && e.message) || 'Algo falló al procesar.';
+    status(m, 'err'); prog(0);
+    $('dl').disabled = !blocks.length;
+  } finally { busy = false; ready(); }
+};
+
+$('dl').onclick = async () => {
+  const name = ($('titulo').value.trim() || (blocks.find(b => b.title) || {}).title || 'riassunto').replace(/[:*?"<>|\\/]+/g, '').trim().slice(0, 80) || 'riassunto';
+  try {
+    const blob = await VEngine.buildDocx(JSZip, blocks, $('prof').value, { marks: $('marks').checked }).generateAsync({ type: 'blob' });
+    await downloads.save({ filename: name + '.docx', data: blob });
+    status('Word guardado.', 'ok');
+  } catch (e) { if (e && e.code !== 'declined') status('No se pudo guardar el Word (' + ((e && e.code) || 'error') + ').', 'err'); }
+};
+
+// ---- último resumen guardado en este navegador
+try { const last = JSON.parse(localStorage.getItem('rv-last') || 'null'); if (Array.isArray(last) && last.length) { blocks = last; show(); status('Último resumen hecho en este equipo.'); } } catch (e) { }
+
+// ---- servidor propio: Claude por /api/resumir, descarga directa
+async function pedir(body, opts) {
+  const r = await fetch('/api/resumir', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (r.status === 401) { pedirClave(); throw { message: 'Entrá con la contraseña y volvé a tocar Procesar.' }; }
+  if (!r.ok) { let m = 'Error del servidor.'; try { m = (await r.json()).error || m; } catch (e) { } throw { message: m }; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let text = '';
+  for (;;) { const { done, value } = await rd.read(); if (done) break; text += dec.decode(value, { stream: true }); opts.onText && opts.onText({ text }); }
+  const truncated = text.includes('{"__truncated":true}');
+  return { text: text.replace('{"__truncated":true}', ''), truncated };
+}
+downloads = { save: async ({ filename, data }) => { const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } };
+function pedirClave() { $('login').hidden = false; $('clave').focus(); }
+$('loginf').onsubmit = async e => {
+  e.preventDefault(); $('lmsg').textContent = '';
+  try {
+    const r = await fetch('/api/entrar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clave: $('clave').value }) });
+    if (!r.ok) { $('lmsg').textContent = (await r.json()).error || 'No se pudo entrar.'; return; }
+    $('login').hidden = true; $('clave').value = ''; sample = pedir; ready(); $('dl').disabled = !blocks.length;
+  } catch (err) { $('lmsg').textContent = 'No se pudo conectar con el servidor.'; }
+};
+(async () => {
+  try {
+    const st = await (await fetch('/api/estado')).json();
+    if (!st.listo) status('El servidor todavía no está configurado (falta la clave de API o la contraseña).', 'err');
+    if (st.ok) { sample = pedir; ready(); $('dl').disabled = !blocks.length; } else pedirClave();
+  } catch (e) { status('No se pudo conectar con el servidor.', 'err'); }
+})();
+}
+</script>
+</body>
+</html>

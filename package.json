@@ -1,0 +1,8 @@
+{
+  "name": "resumen-veronica",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Riassunti stile Verónica: material de estudio -> resumen en Word",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
