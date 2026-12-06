@@ -15,8 +15,16 @@ npm start        # Node 18 o superior, sin dependencias
 ```
 Railway detecta `package.json` y usa `npm start`; el puerto sale de `PORT`.
 
+## Cómo procesa
+1. **Lectura con estructura**: del PDF, Word o PowerPoint se conservan títulos (`## `), listas y tablas.
+2. **Mapa**: Claude lee todo el material y lista secciones y conceptos.
+3. **Resumen por secciones**: cada parte recibe el mapa completo y ejemplos reales de la materia elegida.
+4. **Revisión**: segunda pasada que agrega lo importante que falte.
+5. **Panel de estilo**: compara el resultado con los números medidos en los resúmenes de Verónica.
+
 ## Archivos
-- `server.js`: servidor (contraseña, llamada a Claude en streaming, archivos estáticos).
-- `prompt.txt`: instrucciones de estilo que recibe Claude.
-- `public/engine.js`: motor que arma la hoja y el .docx.
+- `server.js`: servidor (contraseña, llamadas a Claude en streaming, archivos estáticos).
+- `prompt.txt`: reglas de estilo que recibe Claude.
+- `examples.json`: pasajes reales de sus resúmenes, por materia, convertidos al formato de la app.
+- `public/engine.js`: motor que arma la hoja y el .docx (escalera, conectores, marcas).
 - `public/index.html`: la página.

@@ -6,7 +6,7 @@ const API_KEY = process.env.ANTHROPIC_API_KEY || '';
 const PASSWORD = process.env.APP_PASSWORD || '';
 const MODEL = process.env.MODEL || 'claude-opus-5-5';
 const API_URL = (process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com') + '/v1/messages';
-const MAX_BODY = 400 * 1024;            // una parte del material (~4.500 palabras) entra de sobra
+const MAX_BODY = 3 * 1024 * 1024;       // el mapa recibe el material entero
 const PROMPT = fs.readFileSync(path.join(__dirname, 'prompt.txt'), 'utf8');
 const PUB = path.join(__dirname, 'public');
 const SECRET = crypto.createHash('sha256').update('rv|' + PASSWORD + '|' + API_KEY).digest();
@@ -39,32 +39,74 @@ function limited(key, max, ms) {
 }
 const ip = req => (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress;
 
-function buildMessage(b) {
-  const parte = Math.max(1, b.parte | 0), total = Math.max(1, b.total | 0);
-  const titulo = String(b.titulo || '').slice(0, 200), extra = String(b.extra || '').slice(0, 1000);
+const EXAMPLES = JSON.parse(fs.readFileSync(path.join(__dirname, 'examples.json'), 'utf8'));
+const MATERIA = {
+  clinica: 'Materia: psicologia clinica / psicosomatica (Calibri, niente corsivo). Molti casi clinici in riquadro (Dati: / Seq:).',
+  farmaco: 'Materia: neurofarmacologia (niente corsivo). Ogni sostanza o classe di farmaci va in un riquadro grande a 1 colonna col nome in alto; dentro, sezioni con "mark":"tilde" (DEFINIZIONE: / CARATTERISTICHE: / NEUROBIOLOGIA: / MECCANISMO D’AZIONE: / TOLLERANZA-DIPENDENZA-ASTINENZA: / EFFETTI COLLATERALI: / TRATTAMENTI FARMACOLOGICI:), punti con "mark":"bullet", passi con 1° 2° 3°, confronti in riquadri a 2-3 colonne con "mark":"square".',
+  sviluppo: 'Materia: psicologia dello sviluppo (usa *corsivo* per autori e termini tecnici; pezzi più corti; titolo centrato).',
+};
+const materia = b => (MATERIA[b.materia] ? b.materia : 'clinica');
+function ejemplos(m) {
+  return (EXAMPLES[m] || []).map((e, i) => `ESEMPIO REALE ${i + 1} (un pezzo del tuo riassunto "${e.file.replace(/\.docx$/, '').trim()}"):\n${e.lines.join('\n')}`).join('\n\n');
+}
+const clip = (v, n) => String(v || '').slice(0, n);
+
+function msgResumir(b) {
+  const m = materia(b), parte = Math.max(1, b.parte | 0), total = Math.max(1, b.total | 0), titulo = clip(b.titulo, 200), extra = clip(b.extra, 1000);
+  const secc = Array.isArray(b.secciones) && b.secciones.length ? ` Corrisponde alle sezioni ${b.secciones.join(', ')} della mappa.` : '';
   const head = parte === 1
     ? (titulo ? `Il titolo del riassunto è: ${titulo}` : 'Scegli tu il titolo dal materiale.')
     : `Questa è la parte ${parte} di ${total} dello stesso materiale: continua il riassunto SENZA riga "title".`;
-  const mat = b.prof === 'times'
-    ? 'Materia: psicologia dello sviluppo (usa *corsivo* per autori e termini tecnici).'
-    : 'Materia: psicologia clinica / psicosomatica / farmacologia (niente corsivo).';
-  return `${PROMPT}\n\n${mat}\n${head}${extra ? `\nIndicazioni extra: ${extra}` : ''}\n\nMATERIALE:\n"""\n${String(b.material || '')}\n"""`;
+  const mapa = b.mapa ? `\n\nMAPPA DI TUTTO IL MATERIALE (per orientarti: non ripetere ciò che appartiene ad altre parti, non saltare i concetti di questa parte):\n${clip(b.mapa, 12000)}` : '';
+  return `${PROMPT}\n\n${ejemplos(m)}\n\n${MATERIA[m]}\n${head}${secc}${extra ? `\nIndicazioni extra: ${extra}` : ''}${mapa}\n\nMATERIALE (righe che iniziano con "## " sono titoli del materiale, "- " sono elenchi):\n"""\n${String(b.material || '')}\n"""`;
 }
+function msgMapa(b) {
+  return `Leggi tutto il MATERIALE di studio qui sotto e fanne la mappa per poi riassumerlo. Rispondi SOLO con un oggetto JSON, senza altro testo:
+{"titolo":"TITOLO DEL TEMA IN MAIUSCOLO","sezioni":[{"n":1,"titolo":"nome della sezione","inizio":"le prime 8 parole ESATTE con cui comincia la sezione nel materiale","concetti":["ogni definizione, classificazione, meccanismo, autore, caso clinico o esempio importante, in 3-8 parole"],"riquadri":["solo se serve: confronti (A vs B) o casi clinici che meritano un riquadro"]}]}
+Regole: segui l'ordine del materiale; da 3 a 15 sezioni; "inizio" deve essere copiato alla lettera dal materiale (serve per ritrovare il punto); non inventare concetti che non ci sono; ignora bibliografia, indice e intestazioni di pagina.
+
+MATERIALE:
+"""
+${String(b.material || '')}
+"""`;
+}
+function msgRevisar(b) {
+  const m = materia(b);
+  return `${PROMPT}\n\n${MATERIA[m]}\n\nHai già scritto il RIASSUNTO di questa parte del materiale (righe numerate qui sotto). Adesso controllalo contro il MATERIALE${b.mapa ? ' e la MAPPA' : ''}: cerca solo concetti IMPORTANTI che mancano (definizioni, tipi di una classificazione, passaggi di un meccanismo, autori, casi clinici, effetti/sintomi elencati). Non correggere lo stile e non riscrivere ciò che c'è già.
+Se non manca niente di importante, rispondi con una sola riga: {"ok":true}
+Altrimenti rispondi SOLO con righe JSON, una per ogni aggiunta:
+{"dopo":N,"blocks":[ ...righe nel tuo formato (item / tree / conn / box)... ]}
+dove N è il numero della riga del riassunto DOPO la quale vanno inserite (0 = all'inizio). Scrivi le aggiunte nel tuo stile (scala, abbreviazioni, pezzi brevi). Massimo 8 aggiunte.
+${b.mapa ? `\nMAPPA:\n${clip(b.mapa, 12000)}\n` : ''}
+RIASSUNTO GIÀ SCRITTO:
+${clip(b.lineas, 120000)}
+
+MATERIALE:
+"""
+${String(b.material || '')}
+"""`;
+}
+const TIPOS = {
+  resumir: { msg: msgResumir, max: 16000 },
+  mapa: { msg: msgMapa, max: 6000 },
+  revisar: { msg: msgRevisar, max: 8000 },
+};
 
 async function resumir(req, res) {
   if (!API_KEY) return json(res, 500, { error: 'Falta configurar ANTHROPIC_API_KEY en el servidor.' });
-  if (limited('r|' + ip(req), 40, 3600e3)) return json(res, 429, { error: 'Demasiados pedidos: esperá un rato.' });
-  const b = await readBody(req);
+  if (limited('r|' + ip(req), 150, 3600e3)) return json(res, 429, { error: 'Demasiados pedidos: esperá un rato.' });
+  const b = await readBody(req), tipo = TIPOS[b.tipo] || TIPOS.resumir;
   if (String(b.material || '').trim().split(/\s+/).length < 30) return json(res, 400, { error: 'Material vacío.' });
   const ac = new AbortController(); res.on('close', () => ac.abort());
   const up = await fetch(API_URL, {
     method: 'POST', signal: ac.signal,
     headers: { 'content-type': 'application/json', 'x-api-key': API_KEY, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model: MODEL, max_tokens: 16000, stream: true, messages: [{ role: 'user', content: buildMessage(b) }] }),
+    body: JSON.stringify({ model: MODEL, max_tokens: tipo.max, stream: true, messages: [{ role: 'user', content: tipo.msg(b) }] }),
   });
   if (!up.ok) {
     const t = await up.text(); console.error('API', up.status, t.slice(0, 500));
-    return json(res, 502, { error: up.status === 401 ? 'La clave de API no es válida.' : up.status === 429 ? 'Claude está ocupado o se llegó al límite: probá en un minuto.' : `Error de la API (${up.status}).` });
+    let detalle = ''; try { detalle = JSON.parse(t).error.message || ''; } catch (e) { }
+    return json(res, 502, { error: (up.status === 401 ? 'La clave de API no es válida.' : up.status === 429 ? 'Claude está ocupado o se llegó al límite: probá en un minuto.' : `Error de la API (${up.status}).`) + (detalle ? ' ' + detalle.slice(0, 200) : '') });
   }
   res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
   const dec = new TextDecoder(); let buf = '', stop = '';
@@ -107,6 +149,6 @@ http.createServer(async (req, res) => {
     fs.createReadStream(file).pipe(res);
   } catch (e) {
     console.error(e);
-    if (!res.headersSent) json(res, e.code === 413 ? 413 : e.code === 400 ? 400 : 500, { error: e.code === 413 ? 'El material de esta parte es demasiado grande.' : 'Error del servidor.' }); else res.end();
+    if (!res.headersSent) json(res, e.code === 413 ? 413 : e.code === 400 ? 400 : 500, { error: e.code === 413 ? 'El material es demasiado grande para procesarlo de una vez.' : 'Error del servidor.' }); else res.end();
   }
 }).listen(PORT, () => console.log(`Riassunti Verónica en puerto ${PORT} · modelo ${MODEL}`));

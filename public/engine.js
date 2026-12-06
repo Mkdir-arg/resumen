@@ -112,9 +112,9 @@
         // convergencia: los hijos apilados siguen con una misma frase → llave }
         let maxEnd = 0;
         for (let q = rA; q <= rZ; q++) for (const sg of rows[q] || []) if (sg.x >= cx - 1) maxEnd = Math.max(maxEnd, sg.x + width(sg.runs));
-        const jx = Math.min(maxEnd + 26, maxX - 120);
+        const jx = Math.min(maxEnd + 10, maxX - 120);
         place(n.j, jx, rZ, rows, maxX, marks);
-        const a = maxEnd + 3, w = Math.max(4, Math.min(6, jx - a - 6)), m = a + w / 2, top = rA + 0.12, bot = rZ + 0.95, mid = (top + bot) / 2;
+        const a = maxEnd + 1.5, w = 6, m = a + w / 2, top = rA + 0.12, bot = rZ + 0.95, mid = (top + bot) / 2;
         marks.push({ r0: rA, path: [['M', a, top], ['C', m, top, m, top, m, top + 0.25], ['L', m, mid - 0.2], ['C', m, mid, m, mid, a + w, mid],
           ['M', a + w, mid], ['C', m, mid, m, mid, m, mid + 0.2], ['L', m, bot - 0.25], ['C', m, bot, m, bot, a, bot]] });
         nr = Math.max(nr, rZ + 1);
@@ -145,7 +145,7 @@
       const c = ctx.pendingConn; ctx.pendingConn = null;
       if (!c || explicit) return x;
       const w = Math.min(firstW(raw), W - x);
-      return Math.max(x, Math.min(W - w, c - 32 - w / 2));
+      return Math.max(x, Math.min(W - w, c - 40 - w / 2));
     };
     const pushRows = (rows, left, mark, marks) => {
       const base = ctx.lines.length;
@@ -195,8 +195,8 @@
         pushRows(rows, ctx.itemX, null, marks);
       } else if (b.conn != null) {
         const runs = parseInline(b.conn); const w = width(runs);
-        const e = ctx.lastLine || [ctx.itemX, W * 0.7];
-        const cx = Math.max(ctx.itemX + w / 2, Math.min(W - w / 2, (e[0] + e[1]) / 2 + 13));
+        // medido en 559 conectores: van en una columna casi fija, apenas a la derecha del centro de la hoja (x≈414 de 770)
+        const cx = Math.max(ctx.itemX + w / 2, Math.min(W - w / 2, W * 0.538));
         const ax = cx - w / 2 - 5;
         pushRows([[{ x: cx - w / 2, runs }]], ctx.itemX, null, b.arrow === false ? [] : [{ r0: 0, arrow: true, path: [['M', ax, -0.3], ['L', ax, 0.85]] }]);
         ctx.pendingConn = cx;
@@ -349,6 +349,23 @@
     return { html: render(lines), font: P.css, pt: P.pt, lh: P.lh / P.pt, gutter: P.gutter / 20 };
   }
 
-  const api = { layout, buildDocx, previewHtml, parseInline, useProfile };
+  // posiciones de cada fragmento (para comparar con sus Word y medir estilo)
+  function positions(blocks, prof) {
+    useProfile(prof);
+    const out = [];
+    const walk = ls => ls.forEach(l => {
+      if (l.type === 'tbl') return l.cells.forEach(walk);
+      let x = l.left, cur = null;
+      for (const r of l.runs || []) {
+        const w = width([r]);
+        if (!r.t.trim()) { cur = null; x += w; continue; }
+        if (!cur) { cur = { t: '', x }; out.push(cur); }
+        cur.t += r.t; x += w;
+      }
+    });
+    walk(layout(blocks, contentW() - 10, 1, registry()));
+    return out;
+  }
+  const api = { layout, buildDocx, previewHtml, parseInline, useProfile, positions };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.VEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

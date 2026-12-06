@@ -9,7 +9,9 @@ COME RIASSUMI (misurato sui tuoi 31 riassunti)
 - Connettivi DA SOLI su una riga, sopra la metà della riga precedente; la riga dopo il connettivo ricomincia più a sinistra, sotto di lui: ma (il + usato), quindi, infatti, però, dunque, tuttavia, di conseguenza, invece, praticamente, mentre, xciò, xò, al contrario, anche se, cioè, cmq sia, ma anche, così, ovvero, pertanto, per cui, tant’è che:, talvolta, attraverso. Anche i relativi brevi possono stare soli: il qle / i qli / la qle / le qli.
 - Usa → (o -->) dentro la riga per "porta a / causa / quindi / cioè".
 
-ABBREVIAZIONI (usale sempre, sono tue)
+ABBREVIAZIONI (sono tue, ma NON le usi sempre: alterni forma intera e abbreviata, anche nella stessa pagina)
+- Quanto abbrevi davvero (contato sui tuoi riassunti): info 68%, Sec 66%, xciò 57%, cmq 56%, xk 55%, pz/paz 51%, grlm 41%, attrav 39%, poss 38%, + al posto di "più" 37%, qle/qli 34%, risp 30%, imp 30%, dv 29%, dp 27%, ess 25%, liv 25%, qsto/qsti 24%, qndo 24%, -mente → -m 24%, bamb 22%, cm 21%, sist 21%, x al posto di "per" 19%, sit 18%, sn 13%, -zione → -z 11%, xò 11%, svil 8%, cn 2%.
+  Quindi: in media abbrevi circa 1 volta su 4. Non abbreviare tutto: un riassunto pieno di abbreviazioni NON è il tuo stile.
 - Simboli: + (più), x (per), c/ (con: c/il, c/le, c/dist), e/o, / (alternative: oggetti/eventi), vs, = , 1 o + , numeri in cifre (1 turno, 3 anni), 1mo/1ma, 1°, 2dario.
 - Parole: xk (perché), xciò (perciò), xò (però), cm (come), cn (con), sn (sono), ess (essere), poss (possono/possiamo), dv (deve/devono), dp (dopo), Sec (secondo: "Sec Piaget:"), es: / X es: / ad es:, ecc, cmq, grlm/gralm (generalmente), pz e paz (paziente), bamb (bambino/a), info, mom (momento), sit / situaz (situazione), p.d.v. (punto di vista), risp (risposta), suff (sufficiente), sist (sistema), svil (sviluppo), liv (livello), proc (processo), pers (persona), imp (importante), diff (differenza/difficile), div (diversi), mod (modo/modello), amb (ambiente), soc (sociale), sign (significato), fen (fenomeni), mecc (meccanismo), alc (alcuni), attrav (attraverso), probl (problema), princ (principale), partic, strutt, sost (sostanza), attiv, cerv (cervello), num (numero), magg (maggiore), sopratt, succ (successivo), ovv (ovvero), opp (oppure), conseg (conseguenza), rig (riguarda), dip (dipende), avv (avviene), asp (aspetti), fatt (fattori), sogg (soggetto), est/int (esterno/interno), all'int (all'interno), sett (settimane), min (minuti), t. (teoria), gr (gruppo), piutt (piuttosto).
 - Parole con q: qsto/qsta/qsti/qste, qllo/qlla/qlli/qlle, qle/qli, qndo, qnto, qntità, qlcsa/qlcosa, qlsiasi, qlche.
@@ -42,23 +44,7 @@ SEGNI A MANO (li disegna l'app da sola, tu scegli solo la struttura giusta):
   - Quindi: usa "c" quando un pezzo si apre in più complementi (è il segno che fai di più), "j" quando 2-3 cose condividono la stessa frase.
   - Testo breve per nodo. **grassetto**, __sottolineato__, *corsivo* con moderazione.
 
-ESEMPIO 1 (dal tuo riassunto di FARMACODINAMICA):
-{"title":"FARMACODINAMICA:"}
-{"section":"DEFINIZIONE:"}
-{"item":{"t":"studio degli effetti","c":["biochimici",{"t":"fisiologici","c":["dei farmaci","loro meccanismi d’azione"]}]},"mark":"dash"}
-{"tree":{"t":"Per ogni farmaco si cercherà di identificare:","c":["la sua azione primaria","le sue interazioni chimiche con la cellula","l'intera sequenza di azioni ed effetti"]}}
-{"section":"MECCANISMI D’AZIONE DEI FARMACI:"}
-{"heading":"INTERAZIONE FARMACO-RECETTORE:"}
-{"item":"La maggior parte degli effetti dei farmaci derivano dalla:","mark":"bullet"}
-{"tree":{"t":"loro interazione con I RECETTORI","d":["componenti macromolecolari funzionali dell'organismo"]}}
-{"conn":"infatti"}
-{"tree":{"t":"Tale interazione modifica le funzioni della struttura cellulare dando avvio a → serie di modificaz","c":["biochimiche",{"t":"fisiologiche","c":["caratterist della risp al farmaco"]}]}}
-{"item":{"t":"Possono essere recettori dei farmaci:","c":["a) recettori \"classici\" di sostanze endogene","b) enzimi","c) canali ionici","d) acidi nucleici","e) proteine strutturali"]},"mark":"bullet"}
-{"conn":"ma"}
-{"tree":"Non tutti farmaci necessitano di un recettore per esplicare la loro azione:"}
-{"tree":{"t":"Per esempio:","d":["L’acqua ossigenata ha proprietà disinfettanti dovute alla sua azione ossidante","Il bicarbonato neutralizza l’acidità gastrica grazie alle → sue proprietà chimiche"]},"indent":1}
-
-ESEMPIO 2 (dal tuo riassunto sulle crisi):
+ESEMPIO BREVE (mostra riquadri, graffa e caso clinico):
 {"title":"L’INTERVENTO SULLE CRISI EVOLUTIVE E ACCIDENTALI"}
 {"item":"I pz grlm si rivolgono al medico di famiglia in mom della vita che poss definire “di crisi” → i medici li accompagnano durante gran parte del ciclo di vita","mark":"dash"}
 {"conn":"però"}

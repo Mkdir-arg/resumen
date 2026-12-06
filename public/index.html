@@ -51,6 +51,7 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:28px}
 .bar{height:6px;border-radius:9px;background:var(--line);overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--pen);transition:width .3s}
 .note{font-size:13px;color:var(--mute);margin:0}
+.estilo{font-size:13px;border:1px solid var(--line);border-radius:10px;padding:8px 12px}.estilo summary{font-size:14px;color:var(--ink);font-weight:600}.estilo div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;padding:3px 0}.estilo em{color:var(--mute);font-style:normal}.estilo .no b{color:var(--err)}.estilo .ok b{color:var(--ok)}
 .chk{display:flex;gap:10px;align-items:center;font-size:15px;min-height:32px;cursor:pointer}.chk input{width:20px;height:20px;accent-color:var(--pen)}
 </style>
 <style>
@@ -81,8 +82,9 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:28px}
       <summary>…o pegar el texto directamente</summary>
       <label class="f">Texto<textarea id="paste" placeholder="Incollare qui il testo del capitolo…"></textarea></label>
     </details>
-    <label class="f">Materia / formato
-      <select id="prof"><option value="calibri">Psicología clínica · Farmacología (Calibri 11)</option><option value="times">Psicología del desarrollo (Times New Roman 12)</option></select></label>
+    <label class="f">Materia
+      <select id="materia"><option value="clinica">Psicología clínica / psicosomática</option><option value="farmaco">Farmacología</option><option value="sviluppo">Psicología del desarrollo</option></select></label>
+    <label class="chk"><input type="checkbox" id="revisar" checked> Revisar que no falte nada (segunda pasada)</label>
     <label class="chk"><input type="checkbox" id="marks" checked> Dibujar flechas y llaves (como las de Verónica)</label>
     <label class="f">Título del resumen (opcional)<input id="titulo" placeholder="es. FARMACODINAMICA"></label>
     <label class="f">Indicaciones extra (opcional)<textarea id="extra" placeholder="es. más corto, hacer recuadro de confronto entre…"></textarea></label>
@@ -92,7 +94,8 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:28px}
     <div class="row">
       <button class="btn alt" id="dl" disabled>Descargar Word</button>
     </div>
-    <p class="note">Versión 0.3: las imágenes del libro todavía no se copian al resumen.</p>
+    <details class="estilo" id="estilo" hidden></details>
+    <p class="note">Versión 0.4: las imágenes del libro todavía no se copian al resumen.</p>
   </section>
   <style>
   .desk{display:grid;gap:18px;justify-items:center}
@@ -156,25 +159,37 @@ dz.ondrop = e => { e.preventDefault(); dz.classList.remove('over'); add(e.dataTr
 dz.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } };
 $('paste').oninput = () => ready();
 $('marks').onchange = () => show();
-$('prof').onchange = () => { try { localStorage.setItem('rv-prof', $('prof').value); } catch (e) { } show(); };
-try { const pv = localStorage.getItem('rv-prof'); if (pv) $('prof').value = pv; } catch (e) { }
+const prof = () => $('materia').value === 'sviluppo' ? 'times' : 'calibri';
+$('materia').onchange = () => { try { localStorage.setItem('rv-materia', $('materia').value); } catch (e) { } show(); };
+try { const pv = localStorage.getItem('rv-materia'); if (pv) $('materia').value = pv; } catch (e) { }
 function ready() { $('go').disabled = busy || !sample || !(files.length || $('paste').value.trim()); }
 function status(t, cls) { $('status').textContent = t; $('status').className = 'status' + (cls ? ' ' + cls : ''); }
 function prog(p) { $('prog').style.width = Math.round(p * 100) + '%'; }
 
-// ---- extracción de texto
+// ---- lectura del material conservando la estructura (títulos como "## ", listas como "- ")
 async function readPdf(f) {
   const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
-  let out = '';
+  const lines = [];
   for (let p = 1; p <= pdf.numPages; p++) {
     const tc = await (await pdf.getPage(p)).getTextContent();
-    let lastY = null, line = '';
+    let lastY = null, cur = null;
     for (const it of tc.items) {
-      const y = it.transform ? Math.round(it.transform[5]) : lastY;
-      if (lastY !== null && y !== lastY) { out += line.trim() + '\n'; line = ''; }
-      line += it.str + (it.hasEOL ? '' : ''); lastY = y;
+      if (!it.str) continue;
+      const y = Math.round(it.transform[5]), h = Math.abs(it.transform[3]) || it.height || 0;
+      if (cur === null || Math.abs(y - lastY) > 2) { cur = { t: '', h: 0, gap: lastY === null ? 0 : Math.abs(y - lastY) }; lines.push(cur); }
+      cur.t += it.str; cur.h = Math.max(cur.h, h); lastY = y;
     }
-    out += line.trim() + '\n\n';
+    lines.push({ t: '', h: 0, gap: 0 });
+  }
+  // tamaño de letra más común = cuerpo; lo que es claramente más grande y corto es un título
+  const count = {}; for (const l of lines) if (l.t.trim()) { const k = Math.round(l.h * 2) / 2; count[k] = (count[k] || 0) + l.t.length; }
+  const body = +Object.keys(count).sort((a, b) => count[b] - count[a])[0] || 0;
+  let out = '';
+  for (const l of lines) {
+    const t = l.t.trim();
+    if (!t) { out += '\n'; continue; }
+    const head = body && l.h >= body * 1.15 && t.length < 120;
+    out += (head ? '\n## ' : (l.gap > body * 1.9 ? '\n' : '')) + t + '\n';
   }
   return out;
 }
@@ -184,25 +199,99 @@ async function readPptx(f) {
   let out = '';
   for (const n of names) {
     const xml = new DOMParser().parseFromString(await z.file(n).async('string'), 'application/xml');
-    const paras = [...xml.getElementsByTagName('a:p')].map(p => [...p.getElementsByTagName('a:t')].map(t => t.textContent).join('')).filter(Boolean);
-    out += `--- Diapositiva ${n.match(/\d+/)[0]} ---\n${paras.join('\n')}\n\n`;
+    let title = '', body = [];
+    for (const sp of xml.getElementsByTagName('p:sp')) {
+      const ph = sp.getElementsByTagName('p:ph')[0], type = ph ? ph.getAttribute('type') || '' : '';
+      const paras = [...sp.getElementsByTagName('a:p')].map(p => [...p.getElementsByTagName('a:t')].map(t => t.textContent).join('')).filter(Boolean);
+      if (/title/i.test(type) && !title) title = paras.join(' '); else body.push(...paras.map(t => '- ' + t));
+    }
+    for (const tb of xml.getElementsByTagName('a:tbl')) for (const tr of tb.getElementsByTagName('a:tr')) body.push('| ' + [...tr.getElementsByTagName('a:tc')].map(c => [...c.getElementsByTagName('a:t')].map(t => t.textContent).join(' ')).join(' | ') + ' |');
+    out += `\n## ${title || 'Diapositiva ' + n.match(/\d+/)[0]}\n${body.join('\n')}\n`;
   }
+  return out;
+}
+async function readDocx(f) {
+  const html = (await mammoth.convertToHtml({ arrayBuffer: await f.arrayBuffer() })).value;
+  const doc = new DOMParser().parseFromString(html, 'text/html'); let out = '';
+  const walk = el => {
+    for (const c of el.children) {
+      const tag = c.tagName.toLowerCase(), t = c.textContent.replace(/\s+/g, ' ').trim();
+      if (/^h[1-6]$/.test(tag)) { if (t) out += `\n## ${t}\n`; }
+      else if (tag === 'ul' || tag === 'ol') { for (const li of c.querySelectorAll(':scope > li')) out += '- ' + li.textContent.replace(/\s+/g, ' ').trim() + '\n'; }
+      else if (tag === 'table') { for (const tr of c.querySelectorAll('tr')) out += '| ' + [...tr.children].map(td => td.textContent.replace(/\s+/g, ' ').trim()).join(' | ') + ' |\n'; out += '\n'; }
+      else if (tag === 'p') { if (!t) continue; const st = c.querySelector('strong'); out += (st && st.textContent.trim() === t && t.length < 120 ? `\n## ${t}\n` : t + '\n\n'); }
+      else walk(c);
+    }
+  };
+  walk(doc.body);
   return out;
 }
 async function extract(f) {
   if (/\.pdf$/i.test(f.name)) return readPdf(f);
-  if (/\.docx$/i.test(f.name)) return (await mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() })).value;
+  if (/\.docx$/i.test(f.name)) return readDocx(f);
   if (/\.pptx$/i.test(f.name)) return readPptx(f);
   return f.text();
 }
+const words = t => t.split(/\s+/).filter(Boolean).length;
 
-// ---- partes de ~4500 palabras, cortando en párrafos
-function chunks(text, max = 4500) {
-  const paras = text.split(/\n\s*\n/); const out = []; let cur = [], n = 0;
-  for (const p of paras) { const w = p.split(/\s+/).length; if (n + w > max && cur.length) { out.push(cur.join('\n\n')); cur = []; n = 0; } cur.push(p); n += w; }
-  if (cur.length) out.push(cur.join('\n\n'));
-  return out;
+// ---- partes: se corta donde empieza cada sección del mapa; si no se encuentra, por títulos o párrafos
+function cutBySections(text, mapa, max = 3800) {
+  const norm = t => t.toLowerCase().replace(/\s+/g, ' ');
+  const low = norm(text); const map = []; // posición en low -> posición en text (aprox. por proporción)
+  const cuts = []; let from = 0;
+  for (const s of (mapa && mapa.sezioni) || []) {
+    const key = norm(String(s.inizio || '')).slice(0, 40); if (key.length < 12) continue;
+    const i = low.indexOf(key, from); if (i < 0) continue;
+    cuts.push({ pos: Math.round(i * text.length / low.length), n: s.n }); from = i + key.length;
+  }
+  let pieces = [];
+  if (cuts.length >= 2) {
+    // ajustar cada corte al salto de línea anterior
+    cuts.forEach(c => { const k = text.lastIndexOf('\n', c.pos); c.pos = k < 0 ? 0 : k; });
+    cuts[0].pos = 0;
+    cuts.forEach((c, i) => pieces.push({ text: text.slice(c.pos, i + 1 < cuts.length ? cuts[i + 1].pos : text.length), ns: [c.n] }));
+  } else pieces = text.split(/\n(?=## )|\n\s*\n/).map(t => ({ text: t, ns: [] }));
+  const parts = []; let cur = { text: '', ns: [] };
+  const push = () => { if (cur.text.trim()) parts.push(cur); cur = { text: '', ns: [] }; };
+  for (const p of pieces) {
+    if (words(p.text) > max) { // sección enorme: partirla por párrafos
+      push();
+      for (const para of p.text.split(/\n\s*\n/)) { if (words(cur.text) + words(para) > max) push(); cur.text += para + '\n\n'; cur.ns = p.ns; }
+      push(); continue;
+    }
+    if (words(cur.text) + words(p.text) > max) push();
+    cur.text += p.text + '\n'; cur.ns = cur.ns.concat(p.ns);
+  }
+  push();
+  return parts;
 }
+function parseJson(text) { const i = text.indexOf('{'), j = text.lastIndexOf('}'); if (i < 0 || j < i) return null; try { return JSON.parse(text.slice(i, j + 1)); } catch (e) { return null; } }
+
+// ---- medición de estilo contra los números de Verónica
+function estilo(bl) {
+  const frags = []; let conn = 0, boxes = 0, lines = 0;
+  const node = n => { if (typeof n === 'string') { frags.push(n); return; } if (Array.isArray(n)) return n.forEach(node); if (n.t) frags.push(n.t); (n.c || []).forEach(node); (n.d || []).forEach(node); if (n.j) frags.push(String(n.j)); };
+  const walk = bs => { for (const b of bs || []) { if (b.conn != null) conn++; if (b.item != null) node(b.item); if (b.tree != null) node(b.tree); if (b.box) { boxes++; b.box.forEach(c => walk(c.blocks)); } } };
+  walk(bl); lines = frags.length + conn;
+  const txt = ' ' + frags.join(' \n ').toLowerCase() + ' ';
+  const c = re => (txt.match(new RegExp('(?<![\\wà-ù])(?:' + re + ')(?![\\wà-ù])', 'g')) || []).length;
+  const pct = (ab, full) => { const a = c(ab), f = c(full); return a + f >= 4 ? Math.round(100 * a / (a + f)) : null; };
+  const lens = frags.map(words).sort((a, b) => a - b);
+  return { palabras: lens.length ? lens[lens.length >> 1] : 0, conn: lines ? +(100 * conn / lines).toFixed(1) : 0, boxes,
+    xk: pct('xk|xchè|xché', 'perché|perchè'), pz: pct('pz|paz', 'paziente|pazienti'), piu: pct('\\+', 'più'), per: pct('x', 'per') };
+}
+function showEstilo() {
+  const e = estilo(blocks), el = $('estilo'); el.innerHTML = '';
+  if (!blocks.length) { el.hidden = true; return; }
+  const rows = [['Palabras por pedazo (mediana)', e.palabras, '5', Math.abs(e.palabras - 5) <= 2], ['Conectores cada 100 líneas', e.conn, '≈ 4', e.conn >= 1.5 && e.conn <= 9],
+    ['"xk" en vez de perché', e.xk, '55 %', e.xk == null || Math.abs(e.xk - 55) <= 30], ['"pz" en vez de paziente', e.pz, '51 %', e.pz == null || Math.abs(e.pz - 51) <= 30],
+    ['"+" en vez de più', e.piu, '37 %', e.piu == null || Math.abs(e.piu - 37) <= 30], ['"x" en vez de per', e.per, '19 %', e.per == null || Math.abs(e.per - 19) <= 25]];
+  const cap = document.createElement('summary'); cap.textContent = 'Parecido al estilo de Verónica: ' + rows.filter(r => r[3]).length + ' de ' + rows.length; el.append(cap);
+  for (const r of rows) { const d = document.createElement('div'); d.className = r[3] ? 'ok' : 'no'; const v = r[1] == null ? '—' : r[1] + (typeof r[2] === 'string' && r[2].includes('%') ? ' %' : '');
+    const a = document.createElement('span'); a.textContent = r[0]; const b = document.createElement('b'); b.textContent = v; const c2 = document.createElement('em'); c2.textContent = 'ella: ' + r[2]; d.append(a, b, c2); el.append(d); }
+  el.hidden = false;
+}
+
 function parseLines(text) {
   const out = [];
   for (let l of text.split('\n')) { l = l.trim().replace(/,$/, ''); if (!l.startsWith('{')) continue; try { out.push(JSON.parse(l)); } catch (e) { } }
@@ -210,14 +299,14 @@ function parseLines(text) {
 }
 function show() {
   $('empty').hidden = blocks.length > 0;
-  const r = VEngine.previewHtml(blocks, $('prof').value, { marks: $('marks').checked });
+  const r = VEngine.previewHtml(blocks, prof(), { marks: $('marks').checked });
   $('out').innerHTML = r.html;
   const sh = $('sheet'); sh.style.fontFamily = r.font; sh.style.fontSize = r.pt + 'pt'; sh.style.lineHeight = r.lh; sh.style.paddingLeft = (36 + r.gutter) + 'pt';
-  fit();
+  fit(); showEstilo();
 }
 
 $('go').onclick = async () => {
-  busy = true; ready(); $('dl').disabled = true; blocks = []; show(); prog(0.02);
+  busy = true; ready(); $('dl').disabled = true; blocks = []; show(); prog(0.02); let agregados = 0;
   try {
     status('Leyendo el material…');
     let text = '';
@@ -225,22 +314,40 @@ $('go').onclick = async () => {
     if ($('paste').value.trim()) text += '\n\n' + $('paste').value.trim();
     text = text.replace(/[ \t]+\n/g, '\n').trim();
     if (text.split(/\s+/).length < 30) throw { message: 'No encontré texto en el material (¿es un PDF escaneado?).' };
-    const parts = chunks(text);
-    const titulo = $('titulo').value.trim(), extra = $('extra').value.trim();
+    const materia = $('materia').value, titulo = $('titulo').value.trim(), extra = $('extra').value.trim();
+    // 1) mapa del material
+    status('Armando el mapa del material…');
+    let mapa = null;
+    try { mapa = parseJson((await sample({ tipo: 'mapa', material: text, materia }, {})).text); } catch (e) { if (e && e.auth) throw e; }
+    const parts = cutBySections(text, mapa);
+    const mapaTxt = mapa && mapa.sezioni ? mapa.sezioni.map(x => `${x.n}. ${x.titolo}: ${(x.concetti || []).join('; ')}${(x.riquadri || []).length ? ' [riquadri: ' + x.riquadri.join('; ') + ']' : ''}`).join('\n') : '';
+    const steps = parts.length * 2;
     for (let i = 0; i < parts.length; i++) {
+      // 2) resumen de la parte
       status(parts.length > 1 ? `Resumiendo parte ${i + 1} de ${parts.length}…` : 'Resumiendo…');
-      const base = blocks.slice();
-      const res = await sample({ material: parts[i], parte: i + 1, total: parts.length, titulo, extra, prof: $('prof').value }, {
-        onText: ({ text }) => { const nb = parseLines(text); if (nb.length) { blocks = base.concat(nb); show(); } prog((i + Math.min(.95, text.length / 22000)) / parts.length); }
+      const base = blocks.slice(), req = { material: parts[i].text, parte: i + 1, total: parts.length, titulo: titulo || (mapa && mapa.titolo) || '', extra, materia, mapa: mapaTxt, secciones: parts[i].ns };
+      const res = await sample({ tipo: 'resumir', ...req }, {
+        onText: ({ text }) => { const nb = parseLines(text); if (nb.length) { blocks = base.concat(nb); show(); } prog((i * 2 + Math.min(.95, text.length / 22000)) / steps); }
       });
-      blocks = base.concat(parseLines(res.text));
-      show();
+      let nuevos = parseLines(res.text);
+      blocks = base.concat(nuevos); show();
       if (res.truncated) status('La respuesta se cortó: puede faltar el final de esta parte.', 'err');
+      // 3) revisión: agrega lo que falte de esta parte
+      if (nuevos.length && $('revisar').checked) {
+        status(parts.length > 1 ? `Revisando parte ${i + 1} de ${parts.length}…` : 'Revisando que no falte nada…');
+        try {
+          const rev = await sample({ tipo: 'revisar', ...req, lineas: nuevos.map((b, k) => `${k + 1}: ${JSON.stringify(b)}`).join('\n') }, {});
+          const adds = parseLines(rev.text).filter(a => Number.isInteger(a.dopo) && Array.isArray(a.blocks)).sort((a, b) => b.dopo - a.dopo);
+          for (const a of adds) nuevos.splice(Math.max(0, Math.min(nuevos.length, a.dopo)), 0, ...a.blocks);
+          if (adds.length) { blocks = base.concat(nuevos); show(); agregados += adds.reduce((n, a) => n + a.blocks.length, 0); }
+        } catch (e) { if (e && e.auth) throw e; }
+      }
+      prog((i * 2 + 2) / steps);
     }
     prog(1);
     if (!blocks.length) throw { message: 'Claude no devolvió un resumen con el formato esperado. Probá de nuevo.' };
     try { localStorage.setItem('rv-last', JSON.stringify(blocks)); } catch (e) { }
-    status('Listo. Revisá la hoja y descargá el Word.', 'ok');
+    status('Listo' + (agregados ? ` (la revisión agregó ${agregados} ${agregados > 1 ? "líneas que faltaban" : "línea que faltaba"})` : '') + '. Revisá la hoja y descargá el Word.', 'ok');
     $('dl').disabled = false;
   } catch (e) {
     const m = e && e.code === 'rate_limited' ? 'Demasiados pedidos seguidos: esperá un minuto y probá de nuevo.' : (e && e.message) || 'Algo falló al procesar.';
@@ -252,7 +359,7 @@ $('go').onclick = async () => {
 $('dl').onclick = async () => {
   const name = ($('titulo').value.trim() || (blocks.find(b => b.title) || {}).title || 'riassunto').replace(/[:*?"<>|\\/]+/g, '').trim().slice(0, 80) || 'riassunto';
   try {
-    const blob = await VEngine.buildDocx(JSZip, blocks, $('prof').value, { marks: $('marks').checked }).generateAsync({ type: 'blob' });
+    const blob = await VEngine.buildDocx(JSZip, blocks, prof(), { marks: $('marks').checked }).generateAsync({ type: 'blob' });
     await downloads.save({ filename: name + '.docx', data: blob });
     status('Word guardado.', 'ok');
   } catch (e) { if (e && e.code !== 'declined') status('No se pudo guardar el Word (' + ((e && e.code) || 'error') + ').', 'err'); }
@@ -264,7 +371,7 @@ try { const last = JSON.parse(localStorage.getItem('rv-last') || 'null'); if (Ar
 // ---- servidor propio: Claude por /api/resumir, descarga directa
 async function pedir(body, opts) {
   const r = await fetch('/api/resumir', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  if (r.status === 401) { pedirClave(); throw { message: 'Entrá con la contraseña y volvé a tocar Procesar.' }; }
+  if (r.status === 401) { pedirClave(); throw { auth: true, message: 'Entrá con la contraseña y volvé a tocar Procesar.' }; }
   if (!r.ok) { let m = 'Error del servidor.'; try { m = (await r.json()).error || m; } catch (e) { } throw { message: m }; }
   const rd = r.body.getReader(), dec = new TextDecoder(); let text = '';
   for (;;) { const { done, value } = await rd.read(); if (done) break; text += dec.decode(value, { stream: true }); opts.onText && opts.onText({ text }); }
