@@ -95,7 +95,7 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:28px}
       <button class="btn alt" id="dl" disabled>Descargar Word</button>
     </div>
     <details class="estilo" id="estilo" hidden></details>
-    <p class="note">Versión 0.4: las imágenes del libro todavía no se copian al resumen.</p>
+    <p class="note">Versión 0.5: las imágenes del libro todavía no se copian al resumen.</p>
   </section>
   <style>
   .desk{display:grid;gap:18px;justify-items:center}
@@ -111,7 +111,36 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:28px}
   .empty{color:#8a8f99;font:400 22px/1.4 Kalam,cursive;text-align:center;padding-top:150pt}
   .empty svg{display:block;margin:0 auto 10px}
   </style>
+  <style>
+  .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;position:sticky;top:8px;z-index:3}
+  .tools button{min-height:40px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:transparent;cursor:pointer;font-weight:600}
+  .tools button:hover:not(:disabled){border-color:var(--pen);color:var(--pen)}.tools button:disabled{opacity:.4;cursor:not-allowed}
+  .tools .sep{width:1px;align-self:stretch;background:var(--line)}
+  .tools label{display:flex;align-items:center;gap:5px;font-size:14px;color:var(--mute)}
+  .tools input{width:52px;min-height:38px;border:1px solid var(--line);border-radius:8px;padding:0 6px;font-size:16px;background:transparent}
+  .tools small{color:var(--mute);margin-left:auto}
+  .sheet [data-bi]{cursor:pointer}.sheet [data-bi]:hover{background:rgba(35,70,201,.05)}
+  .sheet .sel{background:rgba(35,70,201,.11)!important;box-shadow:-3px 0 0 #2346c9}
+  .chat{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}
+  .chat h2{margin:0;font:700 22px/1.1 Kalam,cursive;color:var(--pen)}
+  .msgs{display:grid;gap:8px;max-height:260px;overflow-y:auto}
+  .msgs p{margin:0;padding:8px 12px;border-radius:12px;max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere}
+  .msgs .v{justify-self:end;background:var(--pen);color:#fff}.msgs .c{justify-self:start;background:color-mix(in srgb,var(--ink) 8%,transparent)}
+  .chat form{display:flex;gap:8px}.chat textarea{flex:1;min-height:48px;max-height:140px;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px;background:transparent}
+  .chat .btn{padding:0 18px}.chat .hint{font-size:13px;color:var(--mute);margin:0}
+  </style>
   <section class="desk" aria-label="Vista previa">
+    <div class="tools" id="tools" role="toolbar" aria-label="Editar la hoja">
+      <button id="up" disabled title="Mover hacia arriba">↑ Subir</button><button id="down" disabled title="Mover hacia abajo">↓ Bajar</button>
+      <button id="dup" disabled>Duplicar</button><button id="del" disabled>Eliminar</button>
+      <span class="sep"></span>
+      <label>Col <input id="gc" type="number" min="1" max="8" value="3"></label><label>Filas <input id="gr" type="number" min="1" max="20" value="3"></label><button id="addgrid" disabled>+ Tabla</button>
+      <span class="sep"></span>
+      <label>Flechas <input id="fn" type="number" min="2" max="12" value="3"></label><button id="addfan" disabled>+ Punto</button>
+      <span class="sep"></span>
+      <button id="undo" disabled>Deshacer</button>
+      <small id="selinfo">Tocá una parte de la hoja para seleccionarla</small>
+    </div>
     <div class="scale" id="scale"><div class="sheet" id="sheet">
       <div class="empty" id="empty">
         <svg width="260" height="90" viewBox="0 0 260 90" fill="none" stroke="#2346c9" stroke-width="2.2" stroke-linecap="round"><path d="M20 20h70M108 20h60M108 44h70M190 44h50M108 68h40"/><path d="M92 22c8 4 10 14 14 20" stroke-dasharray="3 5"/><path d="M178 46c4 2 7 3 10 0" stroke-dasharray="3 5"/><path d="M100 39l6 4-1-7"/></svg>
@@ -119,6 +148,12 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:28px}
       </div>
       <div id="out"></div>
     </div></div>
+    <div class="chat" id="chat">
+      <h2>Pedile cambios a Claude</h2>
+      <div class="msgs" id="msgs" aria-live="polite"></div>
+      <form id="chatf"><textarea id="pedido" placeholder="es. fai una tabella a 3 colonne con i farmaci, sposta questo sotto DEFINIZIONE, aggiungi un punto con 4 frecce…"></textarea><button class="btn" id="enviar" disabled>Enviar</button></form>
+      <p class="hint">Si seleccionás una parte de la hoja, "esto" o "acá" se refieren a ella. Se puede escribir en italiano o en español.</p>
+    </div>
   </section>
 </main>
 
@@ -130,7 +165,7 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:28px}
 <script>
 {
 const $ = id => document.getElementById(id);
-const files = []; let blocks = [], busy = false, sample = null, downloads = null;
+const files = []; let blocks = [], busy = false, sample = null, downloads = null, sel = -1, material = ''; const pila = [], charla = [];
 
 // ---- escala de la hoja
 const fit = () => { const s = $('sheet'), w = $('scale').clientWidth, k = Math.min(1, w / s.offsetWidth); s.style.transform = `scale(${k})`; $('scale').style.height = s.offsetHeight * k + 'px'; };
@@ -162,7 +197,7 @@ $('marks').onchange = () => show();
 const prof = () => $('materia').value === 'sviluppo' ? 'times' : 'calibri';
 $('materia').onchange = () => { try { localStorage.setItem('rv-materia', $('materia').value); } catch (e) { } show(); };
 try { const pv = localStorage.getItem('rv-materia'); if (pv) $('materia').value = pv; } catch (e) { }
-function ready() { $('go').disabled = busy || !sample || !(files.length || $('paste').value.trim()); }
+function ready() { $('go').disabled = busy || !sample || !(files.length || $('paste').value.trim()); $('enviar').disabled = busy || !sample || !blocks.length; }
 function status(t, cls) { $('status').textContent = t; $('status').className = 'status' + (cls ? ' ' + cls : ''); }
 function prog(p) { $('prog').style.width = Math.round(p * 100) + '%'; }
 
@@ -302,8 +337,61 @@ function show() {
   const r = VEngine.previewHtml(blocks, prof(), { marks: $('marks').checked });
   $('out').innerHTML = r.html;
   const sh = $('sheet'); sh.style.fontFamily = r.font; sh.style.fontSize = r.pt + 'pt'; sh.style.lineHeight = r.lh; sh.style.paddingLeft = (36 + r.gutter) + 'pt';
+  if (sel >= blocks.length) sel = -1;
+  for (const el of $('out').querySelectorAll('[data-bi="' + sel + '"]')) el.classList.add('sel');
+  const has = blocks.length > 0 && !busy, on = has && sel >= 0;
+  $('up').disabled = !on || sel === 0; $('down').disabled = !on || sel === blocks.length - 1; $('dup').disabled = $('del').disabled = !on;
+  $('addgrid').disabled = $('addfan').disabled = !has; $('undo').disabled = !pila.length || busy; $('enviar').disabled = !has || !sample;
+  $('selinfo').textContent = on ? 'Seleccionado: ' + etiqueta(blocks[sel]) : (has ? 'Tocá una parte de la hoja para seleccionarla' : '');
   fit(); showEstilo();
 }
+const firstText = n => typeof n === 'string' ? n : Array.isArray(n) ? firstText(n[0] || '') : (n && (n.t || firstText((n.c || n.d || [''])[0]))) || '';
+function etiqueta(b) {
+  const t = b.title || b.section || b.heading || b.conn || (b.item != null && firstText(b.item)) || (b.tree != null && firstText(b.tree)) || (b.box && 'recuadro ' + (b.box[0] && b.box[0].title || '')) || (b.grid && `tabla ${Math.max(...b.grid.map(r => r.length))}×${b.grid.length}`) || (b.gap && 'línea vacía') || '';
+  return String(t).replace(/\*\*|__/g, '').slice(0, 40);
+}
+function guardar() { try { localStorage.setItem('rv-last', JSON.stringify(blocks)); } catch (e) { } }
+function cambio(fn) { pila.push(JSON.stringify(blocks)); if (pila.length > 40) pila.shift(); fn(); guardar(); show(); }
+$('out').onclick = e => { const el = e.target.closest('[data-bi]'); if (!el || busy) return; const i = +el.dataset.bi; sel = sel === i ? -1 : i; show(); };
+$('up').onclick = () => cambio(() => { const b = blocks.splice(sel, 1)[0]; blocks.splice(--sel, 0, b); });
+$('down').onclick = () => cambio(() => { const b = blocks.splice(sel, 1)[0]; blocks.splice(++sel, 0, b); });
+$('dup').onclick = () => cambio(() => { blocks.splice(sel + 1, 0, JSON.parse(JSON.stringify(blocks[sel]))); sel++; });
+$('del').onclick = () => cambio(() => { blocks.splice(sel, 1); sel = -1; });
+$('undo').onclick = () => { if (!pila.length) return; blocks = JSON.parse(pila.pop()); sel = -1; guardar(); show(); };
+const num = (id, lo, hi) => Math.max(lo, Math.min(hi, parseInt($(id).value, 10) || lo));
+const at = () => (sel >= 0 ? sel + 1 : blocks.length);
+$('addgrid').onclick = () => cambio(() => { const c = num('gc', 1, 8), r = num('gr', 1, 20), i = at(); blocks.splice(i, 0, { grid: Array.from({ length: r }, (_, ri) => Array.from({ length: c }, (_, ci) => ri === 0 ? 'COLONNA ' + (ci + 1) : '…')) }); sel = i; });
+$('addfan').onclick = () => cambio(() => { const n = num('fn', 2, 12), i = at(); blocks.splice(i, 0, { item: { t: 'Punto:', c: Array.from({ length: n }, () => '…') }, mark: 'bullet' }); sel = i; });
+
+// ---- chat para pedir cambios
+function burbuja(de, texto) { const p = document.createElement('p'); p.className = de; p.textContent = texto; $('msgs').append(p); $('msgs').scrollTop = 1e9; return p; }
+function aplicar(ops) {
+  const items = blocks.map((b, i) => ({ id: i + 1, b })); const pos = id => items.findIndex(x => x.id === id); let n = 0;
+  const range = (da, a) => { const i = pos(da), j = pos(a == null ? da : a); return i < 0 || j < i ? null : [i, j]; };
+  for (const o of ops) {
+    const bl = Array.isArray(o.blocks) ? o.blocks.filter(b => b && typeof b === 'object').map(b => ({ id: 0, b })) : [];
+    if (o.op === 'replace') { const r = range(o.da, o.a); if (r) { items.splice(r[0], r[1] - r[0] + 1, ...bl); n++; } }
+    else if (o.op === 'delete') { const r = range(o.da, o.a); if (r) { items.splice(r[0], r[1] - r[0] + 1); n++; } }
+    else if (o.op === 'insert') { const i = o.dopo === 0 ? 0 : pos(o.dopo) + 1; if (o.dopo === 0 || i > 0) { items.splice(i, 0, ...bl); n++; } }
+    else if (o.op === 'move') { const r = range(o.da, o.a); if (r) { const cut = items.splice(r[0], r[1] - r[0] + 1); const i = o.dopo === 0 ? 0 : pos(o.dopo) + 1; items.splice(o.dopo === 0 || i > 0 ? i : r[0], 0, ...cut); n++; } }
+  }
+  return { n, blocks: items.map(x => x.b) };
+}
+$('pedido').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('chatf').requestSubmit(); } };
+$('chatf').onsubmit = async e => {
+  e.preventDefault(); const pedido = $('pedido').value.trim(); if (!pedido || busy || !blocks.length || !sample) return;
+  busy = true; ready(); show(); $('pedido').value = ''; burbuja('v', pedido); const espera = burbuja('c', '…');
+  try {
+    const res = await sample({ tipo: 'editar', pedido, materia: $('materia').value, seleccion: sel >= 0 ? sel + 1 : 0, historial: charla, material,
+      lineas: blocks.map((b, k) => `${k + 1}: ${JSON.stringify(b)}`).join('\n') }, {});
+    const ops = parseLines(res.text), msg = (ops.find(o => o.msg) || {}).msg, r = aplicar(ops.filter(o => o.op));
+    if (r.n) { pila.push(JSON.stringify(blocks)); blocks = r.blocks; sel = -1; guardar(); }
+    espera.textContent = msg || (r.n ? 'Listo.' : 'No pude aplicar ese cambio. ¿Podés decirlo de otra forma?');
+    charla.push({ de: 'v', texto: pedido }, { de: 'c', texto: espera.textContent });
+  } catch (err) { espera.textContent = (err && err.message) || 'Algo falló. Probá de nuevo.'; }
+  finally { busy = false; ready(); show(); }
+};
+
 
 $('go').onclick = async () => {
   busy = true; ready(); $('dl').disabled = true; blocks = []; show(); prog(0.02); let agregados = 0;
@@ -312,7 +400,7 @@ $('go').onclick = async () => {
     let text = '';
     for (const f of files) text += `\n\n=== ${f.name} ===\n` + await extract(f);
     if ($('paste').value.trim()) text += '\n\n' + $('paste').value.trim();
-    text = text.replace(/[ \t]+\n/g, '\n').trim();
+    text = text.replace(/[ \t]+\n/g, '\n').trim(); material = text; pila.length = 0; sel = -1;
     if (text.split(/\s+/).length < 30) throw { message: 'No encontré texto en el material (¿es un PDF escaneado?).' };
     const materia = $('materia').value, titulo = $('titulo').value.trim(), extra = $('extra').value.trim();
     // 1) mapa del material
@@ -346,14 +434,14 @@ $('go').onclick = async () => {
     }
     prog(1);
     if (!blocks.length) throw { message: 'Claude no devolvió un resumen con el formato esperado. Probá de nuevo.' };
-    try { localStorage.setItem('rv-last', JSON.stringify(blocks)); } catch (e) { }
+    guardar();
     status('Listo' + (agregados ? ` (la revisión agregó ${agregados} ${agregados > 1 ? "líneas que faltaban" : "línea que faltaba"})` : '') + '. Revisá la hoja y descargá el Word.', 'ok');
     $('dl').disabled = false;
   } catch (e) {
     const m = e && e.code === 'rate_limited' ? 'Demasiados pedidos seguidos: esperá un minuto y probá de nuevo.' : (e && e.message) || 'Algo falló al procesar.';
     status(m, 'err'); prog(0);
     $('dl').disabled = !blocks.length;
-  } finally { busy = false; ready(); }
+  } finally { busy = false; ready(); show(); }
 };
 
 $('dl').onclick = async () => {

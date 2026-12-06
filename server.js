@@ -86,7 +86,29 @@ MATERIALE:
 ${String(b.material || '')}
 """`;
 }
+function msgEditar(b) {
+  const m = materia(b), hist = Array.isArray(b.historial) ? b.historial.slice(-8).map(h => `${h.de === 'v' ? 'Verónica' : 'Tu'}: ${clip(h.texto, 600)}`).join('\n') : '';
+  return `${PROMPT}\n\n${MATERIA[m]}\n\nAdesso NON devi riassumere: devi MODIFICARE un riassunto già fatto, come chiede Verónica (scrive in italiano o in spagnolo).
+Il RIASSUNTO è qui sotto: una riga numerata per ogni blocco. Rispondi SOLO con righe JSON, una per operazione:
+{"op":"replace","da":N,"a":M,"blocks":[...]}   sostituisce i blocchi da N a M (compresi) con quelli nuovi
+{"op":"insert","dopo":N,"blocks":[...]}        inserisce dopo il blocco N (0 = all'inizio)
+{"op":"delete","da":N,"a":M}                   cancella i blocchi da N a M
+{"op":"move","da":N,"a":M,"dopo":K}            sposta i blocchi N..M dopo il blocco K
+{"msg":"una frase breve, nella lingua di Verónica, che dice cosa hai fatto (o una domanda se la richiesta non è chiara)"}
+Regole:
+- I numeri sono sempre quelli della numerazione qui sotto, anche se fai più operazioni.
+- Tocca solo ciò che serve: non riscrivere blocchi che non c'entrano. Per cambiare l'interno di un riquadro, sostituisci tutto il blocco del riquadro.
+- "Un punto da cui escono N frecce" = un item con N complementi in "c" (l'app disegna le frecce). Cose che convergono = "j". Tabella con colonne e righe = "grid". Riquadro con titolo = "box".
+- Mantieni il tuo stile (scala, pezzi brevi, abbreviazioni ogni tanto). Non inventare contenuti: se servono informazioni nuove prendile dal MATERIALE; se non ci sono, lascia "…" e dillo in "msg".
+- Finisci sempre con una riga "msg".
+${b.seleccion ? `\nVerónica ha selezionato il blocco ${b.seleccion | 0}: "questo", "qui", "la tabella", ecc. si riferiscono a quel blocco.\n` : ''}${hist ? `\nCONVERSAZIONE PRECEDENTE:\n${hist}\n` : ''}
+RIASSUNTO:
+${clip(b.lineas, 200000)}
+${b.material ? `\nMATERIALE (solo come fonte per aggiunte):\n"""\n${clip(b.material, 60000)}\n"""\n` : ''}
+RICHIESTA DI VERÓNICA: ${clip(b.pedido, 2000)}`;
+}
 const TIPOS = {
+  editar: { msg: msgEditar, max: 16000, sinMaterial: true },
   resumir: { msg: msgResumir, max: 16000 },
   mapa: { msg: msgMapa, max: 6000 },
   revisar: { msg: msgRevisar, max: 8000 },
@@ -96,7 +118,7 @@ async function resumir(req, res) {
   if (!API_KEY) return json(res, 500, { error: 'Falta configurar ANTHROPIC_API_KEY en el servidor.' });
   if (limited('r|' + ip(req), 150, 3600e3)) return json(res, 429, { error: 'Demasiados pedidos: esperá un rato.' });
   const b = await readBody(req), tipo = TIPOS[b.tipo] || TIPOS.resumir;
-  if (String(b.material || '').trim().split(/\s+/).length < 30) return json(res, 400, { error: 'Material vacío.' });
+  if (tipo.sinMaterial ? !String(b.pedido || '').trim() : String(b.material || '').trim().split(/\s+/).length < 30) return json(res, 400, { error: tipo.sinMaterial ? 'Pedido vacío.' : 'Material vacío.' });
   const ac = new AbortController(); res.on('close', () => ac.abort());
   const up = await fetch(API_URL, {
     method: 'POST', signal: ac.signal,

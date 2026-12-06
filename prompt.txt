@@ -34,6 +34,7 @@ Rispondi SOLO con righe JSON (JSON Lines): un oggetto per riga, niente altro tes
 {"conn":"quindi"}                                 connettivo da solo
 {"gap":1}                                         riga vuota
 {"box":[{"title":"TITOLO","blocks":[...righe come sopra...]}, ...]}   riquadro: 1 elemento = 1 colonna, 2-3 = confronto
+{"grid":[["COL 1","COL 2","COL 3"],["cella","cella","cella"],["cella",{"blocks":[...]},"cella"]]}   tabella libera con N colonne e M righe (la 1ª riga è l'intestazione in grassetto; "header":false per toglierla). Una cella è testo oppure {"blocks":[...]} con la scala dentro. Usala per tabelle di dati (farmaci × proprietà, autori × teorie).
 ALBERO = "testo"  oppure  {"t":"testo","c":[ALBERO,...],"d":[ALBERO,...],"j":"testo"}
   - c = complementi: il 1° sulla stessa riga a destra, gli altri impilati sotto il 1°.
   - d = continuazione a scala: scende alla riga sotto, cominciando dove finisce "t".

@@ -74,7 +74,8 @@
       let nr = r; kids.forEach((ch, i) => { nr = place(ch, x, i === 0 ? r : nr, rows, maxX, marks); });
       return kids.length ? nr : r + 1;
     }
-    if (maxX - x < 140) x = Math.max(0, maxX - 140);
+    const minW = Math.min(140, maxX * 0.45);
+    if (maxX - x < minW) x = Math.max(0, maxX - minW);
     const parts = wrapRuns(runs, maxX - x);
     parts.forEach((p, i) => { (rows[r + i] = rows[r + i] || []).push({ x, runs: p }); });
     const lastR = r + parts.length - 1;
@@ -84,7 +85,7 @@
       let cx = endX + GAP(), cr = lastR;
       const need = Math.max(...n.c.map(ch => width(parseInline(node(ch).t.trim()))));
       const room = maxX - cx - (n.j ? width(parseInline(String(n.j))) + 20 : 0);
-      if (room < Math.min(220, maxX * 0.3) || (cx + need > maxX && room < 0.55 * need)) { cx = x + STEP * 2; cr = lastR + 1; }
+      if (room < Math.min(220, maxX * 0.3) || room < minW || (cx + need > maxX && room < 0.55 * need)) { cx = Math.max(0, Math.min(x + STEP * 2, maxX - minW)); cr = lastR + 1; }
       nr = cr;
       const starts = [];
       n.c.forEach((ch, i) => { const r0 = i === 0 ? cr : nr; starts.push(r0); nr = place(ch, cx, r0, rows, maxX, marks); });
@@ -129,7 +130,7 @@
     return nr;
   }
 
-  function layout(blocks, W, scale, reg) {
+  function layout(blocks, W, scale, reg, top) {
     const ctx = { itemX: 36 * scale, lines: [], lastLine: null, pendingConn: null };
     const lv = v => v * scale;
     const MARK = {
@@ -167,7 +168,11 @@
         (line.marks = line.marks || []).push({ arrow: m.arrow, path: m.path.map(c => c.map((v, i) => i === 0 || i % 2 ? v : v - m.r0)) });
       }
     };
+    let n0 = 0, prevBi = -1;
+    const tag = bi => { if (top) for (let k = n0; k < ctx.lines.length; k++) ctx.lines[k].bi = prevBi; n0 = ctx.lines.length; prevBi = bi; };
+    let bi = -1;
     for (const b of blocks || []) {
+      tag(++bi);
       if (!b || typeof b !== 'object') continue;
       if (b.title != null) {
         numId = null; ctx.pendingConn = null;
@@ -202,6 +207,20 @@
         ctx.pendingConn = cx;
       } else if (b.gap != null) {
         for (let i = 0; i < (b.gap || 1); i++) ctx.lines.push({ type: 'p', left: ctx.itemX, runs: [] });
+      } else if (Array.isArray(b.grid)) {
+        ctx.pendingConn = null; numId = null;
+        const last = ctx.lines[ctx.lines.length - 1];
+        if (last && last.type === 'p' && last.runs.length) ctx.lines.push({ type: 'p', left: ctx.itemX, runs: [] });
+        const rowsIn = b.grid.filter(Array.isArray), n = Math.max(1, ...rowsIn.map(r => r.length));
+        const ind = b.full ? 0 : Math.min(ctx.itemX, lv(36)), colW = (W - ind) / n, inner = colW - 18;
+        const cellLines = (c, head) => {
+          if (c && typeof c === 'object') return layout(c.blocks || [], inner, Math.min(scale, n > 1 ? 0.5 : 0.75), reg);
+          const t = String(c == null ? '' : c).trim(); if (!t) return [];
+          return wrapRuns(styled(parseInline(t), !!head, false), inner).map(r => ({ type: 'p', left: 0, align: head ? 'center' : null, runs: r }));
+        };
+        const rows = rowsIn.map((r, ri) => Array.from({ length: n }, (_, ci) => cellLines(r[ci], ri === 0 && b.header !== false)));
+        ctx.lines.push({ type: 'tbl', ind, colW, n, header: null, rows });
+        ctx.lines.push({ type: 'p', left: ctx.itemX, runs: [] });
       } else if (b.box != null) {
         ctx.pendingConn = null;
         const last = ctx.lines[ctx.lines.length - 1];
@@ -210,11 +229,12 @@
         const ind = b.full ? 0 : Math.min(ctx.itemX, lv(36));
         const colW = (W - ind) / cols.length, inner = colW - 18;
         const cells = cols.map(c => layout(c.blocks || [], inner, Math.min(scale, cols.length > 1 ? 0.5 : 0.75), reg));
-        ctx.lines.push({ type: 'tbl', ind, colW, header: cols.some(c => c.title) ? cols.map(c => c.title || '') : null, cells });
+        ctx.lines.push({ type: 'tbl', ind, colW, n: cols.length, header: cols.some(c => c.title) ? cols.map(c => c.title || '') : null, rows: [cells] });
         ctx.lines.push({ type: 'p', left: ctx.itemX, runs: [] });
         numId = null;
       }
     }
+    tag(-1);
     return ctx.lines;
   }
 
@@ -276,10 +296,10 @@
   }
   const linesXml = lines => lines.map(l => l.type === 'tbl' ? tblXml(l) : pXml(l)).join('');
   function tblXml(t) {
-    const cw_ = Math.round(t.colW * 20), n = t.cells.length;
+    const cw_ = Math.round(t.colW * 20), n = t.n;
     const cell = inner => `<w:tc><w:tcPr><w:tcW w:w="${cw_}" w:type="dxa"/></w:tcPr>${inner || '<w:p/>'}</w:tc>`;
     const head = t.header ? `<w:tr>${t.header.map(h => cell(pXml({ left: 0, align: 'center', sz: P.pt * 2 + 2, runs: styled(parseInline(h), true, false) }))).join('')}</w:tr>` : '';
-    const body = `<w:tr>${t.cells.map(c => cell(linesXml(c) + '<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p>')).join('')}</w:tr>`;
+    const body = t.rows.map(r => `<w:tr>${r.map(c => cell(linesXml(c) + (!c.length || c[c.length - 1].type === 'tbl' ? '<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p>' : ''))).join('')}</w:tr>`).join('');
     const b = v => `<w:${v} w:val="single" w:sz="4" w:space="0" w:color="auto"/>`;
     return `<w:tbl><w:tblPr><w:tblW w:w="${cw_ * n}" w:type="dxa"/><w:tblInd w:w="${Math.round(t.ind * 20)}" w:type="dxa"/><w:tblBorders>${['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(b).join('')}</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${Array(n).fill(`<w:gridCol w:w="${cw_}"/>`).join('')}</w:tblGrid>${head}${body}</w:tbl>`;
   }
@@ -303,7 +323,7 @@
   function buildDocx(JSZip, blocks, prof, opts) {
     useProfile(prof); shapeId = 1; DRAW = !(opts && opts.marks === false);
     const reg = registry();
-    const lines = layout(blocks, contentW() - 10, 1, reg);
+    const lines = layout(blocks, contentW() - 10, 1, reg, true);
     const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${linesXml(lines)}<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720" w:header="708" w:footer="708" w:gutter="${P.gutter}"/><w:cols w:space="708"/></w:sectPr></w:body></w:document>`;
     const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${NS}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${P.font}" w:hAnsi="${P.font}" w:eastAsia="${P.font}" w:cs="Times New Roman"/><w:sz w:val="${P.pt * 2}"/><w:szCs w:val="${P.pt * 2}"/><w:lang w:val="it-IT" w:eastAsia="en-US" w:bidi="ar-SA"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="259" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style></w:styles>`;
     const z = new JSZip();
@@ -330,7 +350,7 @@
   function previewHtml(blocks, prof, opts) {
     useProfile(prof); DRAW = !(opts && opts.marks === false);
     const reg = registry();
-    const lines = layout(blocks, contentW() - 10, 1, reg);
+    const lines = layout(blocks, contentW() - 10, 1, reg, true);
     const counters = {};
     const runH = r => r.t.split(ARROW).map(esc).join('<span class="ar">➔</span>');
     const runsH = runs => (runs || []).map(r => (r.b || r.u || r.i) ? `<span style="${r.b ? 'font-weight:700;' : ''}${r.i ? 'font-style:italic;' : ''}${r.u ? 'text-decoration:underline;' : ''}">${runH(r)}</span>` : runH(r)).join('');
@@ -339,12 +359,13 @@
       if (m.abs === 'num') { counters[m.numId] = (counters[m.numId] || 0) + 1; return `<i class="mk">${counters[m.numId]}.</i>`; }
       return `<i class="mk">${{ section: '➢', dash: '-', bullet: '•', tilde: '~', diamond: '⬧', square: '▪' }[m.abs]}</i>`;
     };
+    const bi = l => (l.bi != null && l.bi >= 0 ? ` data-bi="${l.bi}"` : '');
     const render = ls => ls.map(l => {
       if (l.type === 'tbl') {
         const head = l.header ? `<tr>${l.header.map(h => `<th>${runsH(parseInline(h))}</th>`).join('')}</tr>` : '';
-        return `<table class="bx" style="margin-left:${l.ind}pt;width:${l.colW * l.cells.length}pt">${head}<tr>${l.cells.map(c => `<td style="width:${l.colW}pt">${render(c)}</td>`).join('')}</tr></table>`;
+        return `<table class="bx"${bi(l)} style="margin-left:${l.ind}pt;width:${l.colW * l.n}pt">${head}${l.rows.map(r => `<tr>${r.map(c => `<td style="width:${l.colW}pt">${render(c) || '&#8203;'}</td>`).join('')}</tr>`).join('')}</table>`;
       }
-      return `<div class="ln" style="padding-left:${l.left}pt${l.align === 'center' ? ';text-align:center' : ''}">${markH(l.mark)}${DRAW && l.marks ? l.marks.map(svgMark).join('') : ''}${runsH(l.runs) || '&#8203;'}</div>`;
+      return `<div class="ln"${bi(l)} style="padding-left:${l.left}pt${l.align === 'center' ? ';text-align:center' : ''}">${markH(l.mark)}${DRAW && l.marks ? l.marks.map(svgMark).join('') : ''}${runsH(l.runs) || '&#8203;'}</div>`;
     }).join('');
     return { html: render(lines), font: P.css, pt: P.pt, lh: P.lh / P.pt, gutter: P.gutter / 20 };
   }
@@ -354,7 +375,7 @@
     useProfile(prof);
     const out = [];
     const walk = ls => ls.forEach(l => {
-      if (l.type === 'tbl') return l.cells.forEach(walk);
+      if (l.type === 'tbl') return l.rows.forEach(r => r.forEach(walk));
       let x = l.left, cur = null;
       for (const r of l.runs || []) {
         const w = width([r]);
