@@ -113,7 +113,7 @@
         // convergencia: los hijos apilados siguen con una misma frase → llave }
         let maxEnd = 0;
         for (let q = rA; q <= rZ; q++) for (const sg of rows[q] || []) if (sg.x >= cx - 1) maxEnd = Math.max(maxEnd, sg.x + width(sg.runs));
-        const jx = Math.min(maxEnd + 10, maxX - 120);
+        const jx = Math.min(maxEnd + 14, maxX - 120);
         place(n.j, jx, rZ, rows, maxX, marks);
         const a = maxEnd + 1.5, w = 6, m = a + w / 2, top = rA + 0.12, bot = rZ + 0.95, mid = (top + bot) / 2;
         marks.push({ r0: rA, path: [['M', a, top], ['C', m, top, m, top, m, top + 0.25], ['L', m, mid - 0.2], ['C', m, mid, m, mid, a + w, mid],

@@ -7,60 +7,58 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400&family=Tinos:ital,wght@0,400;0,700;1,400&family=Kalam:wght@400;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: herramienta de estudio, tranquila y precisa, con un guiño a mano
-   IDEA: la hoja impresa sobre el escritorio, esperando las flechas en birome azul
-   PICTURE: la hoja A4 horizontal con el resumen real, a escala
-   COLOUR and TYPE: papel blanco, mesa gris cálido, tinta azul de birome #2346c9; Kalam para lo manuscrito, Source Sans 3 para la interfaz, Carlito (= Calibri) en la hoja
-   LAYOUT: panel de carga a la izquierda, hoja a la derecha; en móvil se apilan */
-:root{color-scheme:light dark;--bg:light-dark(#eceae4,#17181b);--panel:light-dark(#ffffff,#222428);--ink:light-dark(#1c1f26,#e9e8e3);--mute:light-dark(#5d6270,#a3a7b0);--line:light-dark(#d9d6cd,#363941);--pen:light-dark(#2346c9,#8aa2ff);--ok:light-dark(#1d7a46,#6fd29b);--err:light-dark(#b3261e,#ff8a80)}
+/* VOICE: herramienta de estudio, calma y clara; un guiño manuscrito solo en el título
+   IDEA: la hoja impresa sobre el escritorio, con la birome azul al lado
+   PICTURE: la hoja A4 es la protagonista; las acciones aparecen pegadas a lo que se toca
+   COLOUR and TYPE: papel blanco sobre mesa gris cálido, tinta azul de birome; Kalam (título), Source Sans 3 (interfaz), Carlito/Tinos en la hoja
+   LAYOUT: pasos 1-2-3 a la izquierda; a la derecha barra de la hoja, hoja, y abajo el pedido a Claude siempre a mano */
+:root{color-scheme:light dark;--bg:light-dark(#edebe5,#17181b);--panel:light-dark(#ffffff,#222428);--ink:light-dark(#1c1f26,#e9e8e3);--mute:light-dark(#5d6270,#a3a7b0);--line:light-dark(#dcd9d0,#383b43);--pen:light-dark(#2346c9,#8aa2ff);--pen-ink:light-dark(#ffffff,#10131c);--soft:light-dark(#eef1fc,#2a2f45);--ok:light-dark(#1d7a46,#6fd29b);--err:light-dark(#b3261e,#ff8a80)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
 button,input,textarea,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
-<style>
-.top{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:22px max(4vw,16px) 6px}
-.top h1{margin:0;font:700 clamp(30px,4vw,44px)/1.05 Kalam,cursive;color:var(--pen)}
-.top p{margin:0;color:var(--mute)}
-.wrap{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:22px;padding:14px max(4vw,16px) 40px;align-items:start}
+.top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:18px max(3vw,16px) 4px}
+.top h1{margin:0;font:700 clamp(28px,3.4vw,38px)/1.05 Kalam,cursive;color:var(--pen)}
+.top p{margin:0;color:var(--mute);font-size:15px}
+.wrap{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:20px;padding:12px max(3vw,16px) 28px;align-items:start}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:14px;position:sticky;top:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:6px 18px 16px;position:sticky;top:12px}
 @media(max-width:900px){.panel{position:static}}
-.drop{border:2px dashed var(--line);border-radius:12px;padding:20px 14px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
-.drop:hover,.drop.over{border-color:var(--pen);background:color-mix(in srgb,var(--pen) 6%,transparent)}
-.drop b{display:block;font-size:17px}.drop span{color:var(--mute);font-size:14px}
-.drop input{display:none}
+.paso{padding:14px 0;display:grid;gap:10px;border-bottom:1px solid var(--line)}
+.paso:last-of-type{border-bottom:0}
+.paso h2{margin:0;font-size:16px;font-weight:700;display:flex;align-items:center;gap:10px}
+.paso h2 i{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--soft);color:var(--pen);display:grid;place-items:center;font-size:14px;flex:none}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:18px 14px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+.drop:hover,.drop.over{border-color:var(--pen);background:var(--soft)}
+.drop b{display:block;font-size:16px}.drop span{color:var(--mute);font-size:14px}.drop input{display:none}
 .files{display:grid;gap:6px;margin:0;padding:0;list-style:none;font-size:14px}
-.files li{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:8px}
+.files:empty{display:none}
+.files li{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;background:var(--soft);border-radius:8px}
 .files li em{color:var(--mute);font-style:normal;white-space:nowrap}
 .files button{border:0;background:none;color:var(--mute);cursor:pointer;min-width:28px}
 label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
-label.f input,label.f textarea,label.f select{border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-size:16px;background:transparent}
-label.f textarea{min-height:70px;resize:vertical}
-details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:28px}
-.btn{min-height:46px;border-radius:10px;border:1px solid var(--pen);background:var(--pen);color:#fff;font-weight:700;cursor:pointer;font-size:16px}
+label.f input,label.f textarea,label.f select{border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;background:transparent;color:var(--ink)}
+label.f textarea{min-height:64px;resize:vertical}
+details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:30px;display:flex;align-items:center;gap:6px}
+details .in{display:grid;gap:10px;padding-top:6px}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;min-height:32px;cursor:pointer;color:var(--ink)}.chk input{width:20px;height:20px;accent-color:var(--pen);flex:none}
+.btn{min-height:46px;border-radius:12px;border:1px solid var(--pen);background:var(--pen);color:var(--pen-ink);font-weight:700;cursor:pointer;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px}
 .btn.alt{background:transparent;color:var(--pen)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
-.btn:focus-visible,.drop:focus-visible{outline:3px solid color-mix(in srgb,var(--pen) 45%,transparent);outline-offset:2px}
-.row{display:flex;gap:8px;flex-wrap:wrap}.row .btn{flex:1}
-.status{font-size:14px;color:var(--mute);min-height:20px}
-.status.err{color:var(--err)}.status.ok{color:var(--ok)}
-.bar{height:6px;border-radius:9px;background:var(--line);overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:var(--pen);transition:width .3s}
-.note{font-size:13px;color:var(--mute);margin:0}
-.estilo{font-size:13px;border:1px solid var(--line);border-radius:10px;padding:8px 12px}.estilo summary{font-size:14px;color:var(--ink);font-weight:600}.estilo div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;padding:3px 0}.estilo em{color:var(--mute);font-style:normal}.estilo .no b{color:var(--err)}.estilo .ok b{color:var(--ok)}
-.chk{display:flex;gap:10px;align-items:center;font-size:15px;min-height:32px;cursor:pointer}.chk input{width:20px;height:20px;accent-color:var(--pen)}
-</style>
-<style>
+:is(.btn,.drop,.ib,.gp button,.fans button,.opt,.chips button):focus-visible{outline:3px solid color-mix(in srgb,var(--pen) 45%,transparent);outline-offset:2px}
+.status{font-size:14px;color:var(--mute);min-height:20px}.status.err{color:var(--err)}.status.ok{color:var(--ok)}
+.bar{height:6px;border-radius:9px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--pen);transition:width .3s}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.estilo{font-size:13px;margin-top:4px}.estilo summary{font-size:14px}.estilo div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;padding:3px 0}.estilo em{color:var(--mute);font-style:normal}.estilo .no b{color:var(--err)}.estilo .ok b{color:var(--ok)}
 .login{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(6px);display:grid;place-items:center;z-index:9;padding:16px}
-.login[hidden]{display:none}
-.login form{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px;display:grid;gap:14px;width:min(360px,100%)}
+.login form{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;display:grid;gap:14px;width:min(360px,100%)}
 .login h2{margin:0;font:700 28px/1.1 Kalam,cursive;color:var(--pen)}
 .login p{margin:0;font-size:14px;color:var(--err);min-height:20px}
 </style>
+</head>
+<body>
 <div class="login" id="login" hidden><form id="loginf">
   <h2>Riassunti · Verónica</h2>
   <label class="f">Contraseña<input type="password" id="clave" autocomplete="current-password" required></label>
@@ -68,38 +66,61 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:28px}
 </form></div>
 <header class="top">
   <h1>Riassunti · stile Verónica</h1>
-  <p>Cargá el material, tocá Procesar y bajá el Word listo para imprimir y completar con flechas.</p>
+  <p>Del material de estudio a la hoja lista para imprimir.</p>
 </header>
 <main class="wrap">
-  <section class="panel" aria-label="Material">
-    <label class="drop" id="drop" tabindex="0">
-      <input type="file" id="file" multiple accept=".pdf,.docx,.pptx,.txt,.md">
-      <b>Arrastrá el material acá</b>
-      <span>PDF, Word, PowerPoint o texto · o tocá para elegir</span>
-    </label>
-    <ul class="files" id="files"></ul>
-    <details>
-      <summary>…o pegar el texto directamente</summary>
-      <label class="f">Texto<textarea id="paste" placeholder="Incollare qui il testo del capitolo…"></textarea></label>
-    </details>
-    <label class="f">Materia
-      <select id="materia"><option value="clinica">Psicología clínica / psicosomática</option><option value="farmaco">Farmacología</option><option value="sviluppo">Psicología del desarrollo</option></select></label>
-    <label class="chk"><input type="checkbox" id="revisar" checked> Revisar que no falte nada (segunda pasada)</label>
-    <label class="chk"><input type="checkbox" id="marks" checked> Dibujar flechas y llaves (como las de Verónica)</label>
-    <label class="f">Título del resumen (opcional)<input id="titulo" placeholder="es. FARMACODINAMICA"></label>
-    <label class="f">Indicaciones extra (opcional)<textarea id="extra" placeholder="es. más corto, hacer recuadro de confronto entre…"></textarea></label>
-    <button class="btn" id="go" disabled>Procesar</button>
-    <div class="bar" aria-hidden="true"><i id="prog"></i></div>
-    <div class="status" id="status" role="status"></div>
-    <div class="row">
-      <button class="btn alt" id="dl" disabled>Descargar Word</button>
+  <section class="panel" aria-label="Armar el resumen">
+    <div class="paso">
+      <h2><i>1</i>Subí el material</h2>
+      <label class="drop" id="drop" tabindex="0">
+        <input type="file" id="file" multiple accept=".pdf,.docx,.pptx,.txt,.md">
+        <b>Arrastrá los archivos acá</b>
+        <span>PDF, Word o PowerPoint · o tocá para elegir</span>
+      </label>
+      <ul class="files" id="files"></ul>
+      <details><summary>O pegar el texto</summary><div class="in"><label class="f">Texto del capítulo<textarea id="paste" placeholder="Incollare qui il testo…"></textarea></label></div></details>
     </div>
-    <details class="estilo" id="estilo" hidden></details>
-    <p class="note">Versión 0.5: las imágenes del libro todavía no se copian al resumen.</p>
+    <div class="paso">
+      <h2><i>2</i>Elegí la materia</h2>
+      <label class="f"><select id="materia" aria-label="Materia"><option value="clinica">Psicología clínica / psicosomática</option><option value="farmaco">Farmacología</option><option value="sviluppo">Psicología del desarrollo</option></select></label>
+      <details><summary>Más opciones</summary><div class="in">
+        <label class="f">Título del resumen<input id="titulo" placeholder="Si lo dejás vacío, lo elige Claude"></label>
+        <label class="f">Indicaciones para Claude<textarea id="extra" placeholder="es. más corto, con un recuadro de comparación entre…"></textarea></label>
+        <label class="chk"><input type="checkbox" id="revisar" checked> Revisar que no falte nada</label>
+        <label class="chk"><input type="checkbox" id="marks" checked> Dibujar flechas y llaves</label>
+      </div></details>
+    </div>
+    <div class="paso">
+      <h2><i>3</i>Armá el resumen</h2>
+      <button class="btn" id="go" disabled>Procesar</button>
+      <div class="bar" aria-hidden="true"><i id="prog"></i></div>
+      <div class="status" id="status" role="status"></div>
+      <details class="estilo" id="estilo" hidden></details>
+    </div>
+    <p class="note">Versión 0.6 · las imágenes del libro todavía no se copian al resumen.</p>
   </section>
+
   <style>
-  .desk{display:grid;gap:18px;justify-items:center}
-  .scale{width:100%;overflow:hidden}
+  .desk{display:grid;gap:12px}
+  .hbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:relative}
+  .hbar .sp{flex:1}
+  .ib{min-height:42px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:8px}
+  .ib:hover:not(:disabled){border-color:var(--pen);color:var(--pen)}.ib:disabled{opacity:.4;cursor:not-allowed}
+  .ib.pri{background:var(--pen);border-color:var(--pen);color:var(--pen-ink)}.ib.pri:hover:not(:disabled){color:var(--pen-ink);filter:brightness(1.08)}
+  .menu{position:absolute;top:50px;left:0;z-index:6;width:min(330px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.18);padding:14px;display:grid;gap:14px}
+  .menu h3{margin:0 0 6px;font-size:14px;font-weight:700}
+  .menu .don{margin:0;font-size:13px;color:var(--mute)}
+  .gp{display:grid;grid-template-columns:repeat(6,26px);gap:4px}
+  .gp button{width:26px;height:22px;border:1px solid var(--line);border-radius:4px;background:transparent;cursor:pointer;padding:0}
+  .gp button.on{background:var(--pen);border-color:var(--pen)}
+  .glab{font-size:13px;color:var(--mute);margin-top:6px}
+  .fans{display:flex;gap:6px;flex-wrap:wrap}
+  .fans button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer;font-weight:700}
+  .fans button:hover,.opt:hover{border-color:var(--pen);color:var(--pen);background:var(--soft)}
+  .opts{display:flex;gap:6px;flex-wrap:wrap}
+  .opt{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer;font-weight:600}
+  .stage{position:relative}
+  .scale{width:100%;overflow:hidden;border-radius:4px}
   .sheet{width:842pt;min-height:595pt;background:#fff;color:#000;padding:36pt;box-shadow:0 1px 2px rgba(0,0,0,.08),0 12px 30px rgba(0,0,0,.12);transform-origin:top left;font:11pt/1.316 Carlito,Calibri,sans-serif}
   .sheet .ln{white-space:pre;position:relative}
   .sheet .mk-svg{position:absolute;overflow:visible;pointer-events:none}
@@ -108,55 +129,64 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:28px}
   .sheet table.bx{border-collapse:collapse;table-layout:fixed;margin-block:0}
   .sheet .bx td,.sheet .bx th{border:.75pt solid #000;vertical-align:top;padding:0 5.4pt;text-align:left}
   .sheet .bx th{font-size:12pt;text-align:center}
+  .sheet [data-bi]{cursor:pointer;border-radius:2px}
+  .sheet [data-bi]:hover{background:rgba(35,70,201,.06)}
+  .sheet .sel{background:rgba(35,70,201,.12)!important;box-shadow:-4px 0 0 #2346c9}
   .empty{color:#8a8f99;font:400 22px/1.4 Kalam,cursive;text-align:center;padding-top:150pt}
   .empty svg{display:block;margin:0 auto 10px}
+  .pop{position:absolute;z-index:5;display:flex;gap:2px;background:var(--ink);border-radius:12px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+  .pop button{min-height:40px;padding:0 10px;border:0;border-radius:9px;background:transparent;color:var(--bg);cursor:pointer;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+  .pop button:hover:not(:disabled){background:color-mix(in srgb,var(--bg) 18%,transparent)}.pop button:disabled{opacity:.35;cursor:not-allowed}
+  .pop .rojo:hover{background:#c2362e!important;color:#fff}
+  .chat{position:sticky;bottom:10px;z-index:4;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:8px;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+  .vacia .chat,.vacia .hbar{display:none}
+  .msgs{display:grid;gap:6px;max-height:170px;overflow-y:auto}.msgs:empty{display:none}
+  .msgs p{margin:0;padding:7px 12px;border-radius:12px;max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+  .msgs .v{justify-self:end;background:var(--pen);color:var(--pen-ink)}.msgs .c{justify-self:start;background:var(--soft)}
+  .sobre{font-size:13px;color:var(--pen);font-weight:600;margin:0}
+  .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+  .chips button{flex:none;min-height:32px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:14px;color:var(--mute)}
+  .chips button:hover{border-color:var(--pen);color:var(--pen)}
+  .chat form{display:flex;gap:8px;align-items:flex-end}
+  .chat textarea{flex:1;min-height:46px;max-height:140px;resize:none;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;background:transparent;field-sizing:content}
+  .chat textarea:focus{outline:2px solid var(--pen);outline-offset:-1px}
+  @media(max-width:600px){.pop button span,.ib span.t{display:none}}
   </style>
-  <style>
-  .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;position:sticky;top:8px;z-index:3}
-  .tools button{min-height:40px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:transparent;cursor:pointer;font-weight:600}
-  .tools button:hover:not(:disabled){border-color:var(--pen);color:var(--pen)}.tools button:disabled{opacity:.4;cursor:not-allowed}
-  .tools .sep{width:1px;align-self:stretch;background:var(--line)}
-  .tools label{display:flex;align-items:center;gap:5px;font-size:14px;color:var(--mute)}
-  .tools input{width:52px;min-height:38px;border:1px solid var(--line);border-radius:8px;padding:0 6px;font-size:16px;background:transparent}
-  .tools small{color:var(--mute);margin-left:auto}
-  .sheet [data-bi]{cursor:pointer}.sheet [data-bi]:hover{background:rgba(35,70,201,.05)}
-  .sheet .sel{background:rgba(35,70,201,.11)!important;box-shadow:-3px 0 0 #2346c9}
-  .chat{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}
-  .chat h2{margin:0;font:700 22px/1.1 Kalam,cursive;color:var(--pen)}
-  .msgs{display:grid;gap:8px;max-height:260px;overflow-y:auto}
-  .msgs p{margin:0;padding:8px 12px;border-radius:12px;max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere}
-  .msgs .v{justify-self:end;background:var(--pen);color:#fff}.msgs .c{justify-self:start;background:color-mix(in srgb,var(--ink) 8%,transparent)}
-  .chat form{display:flex;gap:8px}.chat textarea{flex:1;min-height:48px;max-height:140px;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px;background:transparent}
-  .chat .btn{padding:0 18px}.chat .hint{font-size:13px;color:var(--mute);margin:0}
-  </style>
-  <section class="desk" aria-label="Vista previa">
-    <div class="tools" id="tools" role="toolbar" aria-label="Editar la hoja">
-      <button id="up" disabled title="Mover hacia arriba">↑ Subir</button><button id="down" disabled title="Mover hacia abajo">↓ Bajar</button>
-      <button id="dup" disabled>Duplicar</button><button id="del" disabled>Eliminar</button>
-      <span class="sep"></span>
-      <label>Col <input id="gc" type="number" min="1" max="8" value="3"></label><label>Filas <input id="gr" type="number" min="1" max="20" value="3"></label><button id="addgrid" disabled>+ Tabla</button>
-      <span class="sep"></span>
-      <label>Flechas <input id="fn" type="number" min="2" max="12" value="3"></label><button id="addfan" disabled>+ Punto</button>
-      <span class="sep"></span>
-      <button id="undo" disabled>Deshacer</button>
-      <small id="selinfo">Tocá una parte de la hoja para seleccionarla</small>
-    </div>
-    <div class="scale" id="scale"><div class="sheet" id="sheet">
-      <div class="empty" id="empty">
-        <svg width="260" height="90" viewBox="0 0 260 90" fill="none" stroke="#2346c9" stroke-width="2.2" stroke-linecap="round"><path d="M20 20h70M108 20h60M108 44h70M190 44h50M108 68h40"/><path d="M92 22c8 4 10 14 14 20" stroke-dasharray="3 5"/><path d="M178 46c4 2 7 3 10 0" stroke-dasharray="3 5"/><path d="M100 39l6 4-1-7"/></svg>
-        Acá aparece la hoja, lista para imprimir
+  <section class="desk vacia" id="desk" aria-label="La hoja">
+    <div class="hbar">
+      <button class="ib" id="addbtn" aria-haspopup="true" aria-expanded="false" disabled><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg><span class="t">Agregar</span></button>
+      <button class="ib" id="undo" disabled><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h8a4 4 0 0 1 0 8H8M4 8l3-3M4 8l3 3"/></svg><span class="t">Deshacer</span></button>
+      <span class="sp"></span>
+      <button class="ib pri" id="dl" disabled><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10M6 9l4 4 4-4M4 16h12"/></svg>Descargar Word</button>
+      <div class="menu" id="addmenu" hidden>
+        <div><h3>Tabla</h3><div class="gp" id="gridpick"></div><div class="glab" id="gridlab">Elegí el tamaño</div></div>
+        <div><h3>Punto con flechas</h3><div class="fans" id="fans"><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button><button data-n="5">5</button><button data-n="6">6</button><button data-n="8">8</button></div></div>
+        <div><h3>Recuadro</h3><div class="opts"><button class="opt" id="addbox1">Con título</button><button class="opt" id="addbox2">Comparación A | B</button></div></div>
+        <p class="don" id="donde">Se agrega al final de la hoja</p>
       </div>
-      <div id="out"></div>
-    </div></div>
+    </div>
+    <div class="stage" id="stage">
+      <div class="pop" id="pop" role="toolbar" aria-label="Acciones sobre lo seleccionado" hidden>
+        <button id="up"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 16V4M5 9l5-5 5 5"/></svg><span>Subir</span></button><button id="down"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v12M5 11l5 5 5-5"/></svg><span>Bajar</span></button><button id="dup"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="9" height="9" rx="2"/><path d="M4 13V5a1 1 0 0 1 1-1h8"/></svg><span>Duplicar</span></button><button id="del" class="rojo"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10"/></svg><span>Eliminar</span></button>
+      </div>
+      <div class="scale" id="scale"><div class="sheet" id="sheet">
+        <div class="empty" id="empty">
+          <svg width="260" height="90" viewBox="0 0 260 90" fill="none" stroke="#2346c9" stroke-width="2.2" stroke-linecap="round"><path d="M20 20h70M108 20h60M108 44h70M190 44h50M108 68h40"/><path d="M92 22c8 4 10 14 14 20" stroke-dasharray="3 5"/><path d="M178 46c4 2 7 3 10 0" stroke-dasharray="3 5"/><path d="M100 39l6 4-1-7"/></svg>
+          Acá aparece la hoja
+        </div>
+        <div id="out"></div>
+      </div></div>
+    </div>
     <div class="chat" id="chat">
-      <h2>Pedile cambios a Claude</h2>
       <div class="msgs" id="msgs" aria-live="polite"></div>
-      <form id="chatf"><textarea id="pedido" placeholder="es. fai una tabella a 3 colonne con i farmaci, sposta questo sotto DEFINIZIONE, aggiungi un punto con 4 frecce…"></textarea><button class="btn" id="enviar" disabled>Enviar</button></form>
-      <p class="hint">Si seleccionás una parte de la hoja, "esto" o "acá" se refieren a ella. Se puede escribir en italiano o en español.</p>
+      <p class="sobre" id="sobre" hidden></p>
+      <div class="chips" id="chips">
+        <button data-t="Hacé una tabla con ">Hacé una tabla con…</button><button data-t="Pasá esto a un recuadro de comparación">Pasalo a un recuadro</button><button data-t="Hacé esto más corto">Más corto</button><button data-t="Agregá lo que falta sobre ">Agregá lo que falta sobre…</button><button data-t="Mové esto debajo de ">Mové esto debajo de…</button>
+      </div>
+      <form id="chatf"><textarea id="pedido" rows="1" aria-label="Pedido para Claude" placeholder="Pedile un cambio a Claude: tocá una parte de la hoja y escribí qué querés…"></textarea><button class="btn" id="enviar" disabled aria-label="Enviar"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l14-6-5 14-3-6z"/></svg></button></form>
     </div>
   </section>
 </main>
-
 <script src="vendor/jszip.min.js"></script>
 <script src="vendor/mammoth.browser.min.js"></script>
 <script src="vendor/pdf.worker.min.js"></script>
@@ -168,7 +198,7 @@ const $ = id => document.getElementById(id);
 const files = []; let blocks = [], busy = false, sample = null, downloads = null, sel = -1, material = ''; const pila = [], charla = [];
 
 // ---- escala de la hoja
-const fit = () => { const s = $('sheet'), w = $('scale').clientWidth, k = Math.min(1, w / s.offsetWidth); s.style.transform = `scale(${k})`; $('scale').style.height = s.offsetHeight * k + 'px'; };
+const fit = () => { const s = $('sheet'), w = $('scale').clientWidth, k = Math.min(1, w / s.offsetWidth); s.style.transform = `scale(${k})`; $('scale').style.height = s.offsetHeight * k + 'px'; if (typeof ubicar === 'function' && $('pop')) ubicar(); };
 const ro = new ResizeObserver(fit); ro.observe($('scale'));
 
 // ---- archivos
@@ -340,11 +370,25 @@ function show() {
   if (sel >= blocks.length) sel = -1;
   for (const el of $('out').querySelectorAll('[data-bi="' + sel + '"]')) el.classList.add('sel');
   const has = blocks.length > 0 && !busy, on = has && sel >= 0;
-  $('up').disabled = !on || sel === 0; $('down').disabled = !on || sel === blocks.length - 1; $('dup').disabled = $('del').disabled = !on;
-  $('addgrid').disabled = $('addfan').disabled = !has; $('undo').disabled = !pila.length || busy; $('enviar').disabled = !has || !sample;
-  $('selinfo').textContent = on ? 'Seleccionado: ' + etiqueta(blocks[sel]) : (has ? 'Tocá una parte de la hoja para seleccionarla' : '');
-  fit(); showEstilo();
+  $('up').disabled = !on || sel === 0; $('down').disabled = !on || sel === blocks.length - 1;
+  $('addbtn').disabled = !has; $('undo').disabled = !pila.length || busy; $('enviar').disabled = !has || !sample; $('dl').disabled = !blocks.length || busy;
+  $('desk').classList.toggle('vacia', !blocks.length);
+  $('donde').textContent = on ? 'Se agrega debajo de lo seleccionado' : 'Se agrega al final de la hoja';
+  $('sobre').textContent = on ? 'Sobre: ' + etiqueta(blocks[sel]) : '';
+  $('sobre').hidden = !on;
+  fit(); showEstilo(); ubicar();
 }
+function ubicar() {
+  const pop = $('pop'), els = [...$('out').querySelectorAll('.sel')];
+  if (!els.length || busy) { pop.hidden = true; return; }
+  pop.hidden = false;
+  const st = $('stage').getBoundingClientRect(), a = els[0].getBoundingClientRect(), b = els[els.length - 1].getBoundingClientRect();
+  const w = pop.offsetWidth, h = pop.offsetHeight;
+  let top = a.top - st.top - h - 8; if (a.top - h - 8 < 70) top = b.bottom - st.top + 8;
+  pop.style.top = Math.max(0, top) + 'px';
+  pop.style.left = Math.max(0, Math.min(st.width - w, a.left - st.left)) + 'px';
+}
+
 const firstText = n => typeof n === 'string' ? n : Array.isArray(n) ? firstText(n[0] || '') : (n && (n.t || firstText((n.c || n.d || [''])[0]))) || '';
 function etiqueta(b) {
   const t = b.title || b.section || b.heading || b.conn || (b.item != null && firstText(b.item)) || (b.tree != null && firstText(b.tree)) || (b.box && 'recuadro ' + (b.box[0] && b.box[0].title || '')) || (b.grid && `tabla ${Math.max(...b.grid.map(r => r.length))}×${b.grid.length}`) || (b.gap && 'línea vacía') || '';
@@ -352,16 +396,32 @@ function etiqueta(b) {
 }
 function guardar() { try { localStorage.setItem('rv-last', JSON.stringify(blocks)); } catch (e) { } }
 function cambio(fn) { pila.push(JSON.stringify(blocks)); if (pila.length > 40) pila.shift(); fn(); guardar(); show(); }
-$('out').onclick = e => { const el = e.target.closest('[data-bi]'); if (!el || busy) return; const i = +el.dataset.bi; sel = sel === i ? -1 : i; show(); };
+$('out').onclick = e => { e.stopPropagation(); cerrarMenu(); const el = e.target.closest('[data-bi]'); if (!el || busy) return; const i = +el.dataset.bi; sel = sel === i ? -1 : i; show(); };
+$('pop').onclick = e => e.stopPropagation();
 $('up').onclick = () => cambio(() => { const b = blocks.splice(sel, 1)[0]; blocks.splice(--sel, 0, b); });
 $('down').onclick = () => cambio(() => { const b = blocks.splice(sel, 1)[0]; blocks.splice(++sel, 0, b); });
 $('dup').onclick = () => cambio(() => { blocks.splice(sel + 1, 0, JSON.parse(JSON.stringify(blocks[sel]))); sel++; });
 $('del').onclick = () => cambio(() => { blocks.splice(sel, 1); sel = -1; });
 $('undo').onclick = () => { if (!pila.length) return; blocks = JSON.parse(pila.pop()); sel = -1; guardar(); show(); };
-const num = (id, lo, hi) => Math.max(lo, Math.min(hi, parseInt($(id).value, 10) || lo));
 const at = () => (sel >= 0 ? sel + 1 : blocks.length);
-$('addgrid').onclick = () => cambio(() => { const c = num('gc', 1, 8), r = num('gr', 1, 20), i = at(); blocks.splice(i, 0, { grid: Array.from({ length: r }, (_, ri) => Array.from({ length: c }, (_, ci) => ri === 0 ? 'COLONNA ' + (ci + 1) : '…')) }); sel = i; });
-$('addfan').onclick = () => cambio(() => { const n = num('fn', 2, 12), i = at(); blocks.splice(i, 0, { item: { t: 'Punto:', c: Array.from({ length: n }, () => '…') }, mark: 'bullet' }); sel = i; });
+const insertar = b => { cerrarMenu(); cambio(() => { const i = at(); blocks.splice(i, 0, b); sel = i; }); const el = $('out').querySelector('.sel'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+// menú Agregar
+const cerrarMenu = () => { $('addmenu').hidden = true; $('addbtn').setAttribute('aria-expanded', 'false'); };
+$('addbtn').onclick = e => { e.stopPropagation(); const m = $('addmenu'); m.hidden = !m.hidden; $('addbtn').setAttribute('aria-expanded', String(!m.hidden)); };
+$('addmenu').onclick = e => e.stopPropagation();
+document.addEventListener('click', cerrarMenu);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { cerrarMenu(); if (sel >= 0) { sel = -1; show(); } } });
+// tabla: cuadrícula para elegir columnas × filas
+const GP = $('gridpick'), GC = 6, GR = 6;
+for (let r = 1; r <= GR; r++) for (let c = 1; c <= GC; c++) { const b = document.createElement('button'); b.type = 'button'; b.dataset.c = c; b.dataset.r = r; b.setAttribute('aria-label', `Tabla de ${c} columnas y ${r} filas`); GP.append(b); }
+const pintar = (c, r) => { for (const b of GP.children) b.classList.toggle('on', +b.dataset.c <= c && +b.dataset.r <= r); $('gridlab').textContent = c ? `${c} columna${c > 1 ? 's' : ''} × ${r} fila${r > 1 ? 's' : ''}` : 'Elegí el tamaño'; };
+GP.onmouseover = GP.onfocusin = e => { if (e.target.dataset.c) pintar(+e.target.dataset.c, +e.target.dataset.r); };
+GP.onmouseleave = () => pintar(0, 0);
+GP.onclick = e => { const c = +e.target.dataset.c, r = +e.target.dataset.r; if (!c) return; insertar({ grid: Array.from({ length: r }, (_, ri) => Array.from({ length: c }, (_, ci) => ri === 0 ? 'COLONNA ' + (ci + 1) : '…')) }); };
+$('fans').onclick = e => { const n = +e.target.dataset.n; if (n) insertar({ item: { t: 'Punto:', c: Array.from({ length: n }, () => '…') }, mark: 'bullet' }); };
+$('addbox1').onclick = () => insertar({ box: [{ title: 'TITOLO', blocks: [{ tree: '…' }] }] });
+$('addbox2').onclick = () => insertar({ box: [{ title: 'A', blocks: [{ tree: '…' }] }, { title: 'B', blocks: [{ tree: '…' }] }] });
+$('chips').onclick = e => { const t = e.target.dataset.t; if (!t) return; $('pedido').value = t; $('pedido').focus(); $('pedido').setSelectionRange(t.length, t.length); };
 
 // ---- chat para pedir cambios
 function burbuja(de, texto) { const p = document.createElement('p'); p.className = de; p.textContent = texto; $('msgs').append(p); $('msgs').scrollTop = 1e9; return p; }
@@ -394,7 +454,7 @@ $('chatf').onsubmit = async e => {
 
 
 $('go').onclick = async () => {
-  busy = true; ready(); $('dl').disabled = true; blocks = []; show(); prog(0.02); let agregados = 0;
+  busy = true; ready(); blocks = []; show(); prog(0.02); let agregados = 0;
   try {
     status('Leyendo el material…');
     let text = '';
@@ -436,11 +496,9 @@ $('go').onclick = async () => {
     if (!blocks.length) throw { message: 'Claude no devolvió un resumen con el formato esperado. Probá de nuevo.' };
     guardar();
     status('Listo' + (agregados ? ` (la revisión agregó ${agregados} ${agregados > 1 ? "líneas que faltaban" : "línea que faltaba"})` : '') + '. Revisá la hoja y descargá el Word.', 'ok');
-    $('dl').disabled = false;
   } catch (e) {
     const m = e && e.code === 'rate_limited' ? 'Demasiados pedidos seguidos: esperá un minuto y probá de nuevo.' : (e && e.message) || 'Algo falló al procesar.';
     status(m, 'err'); prog(0);
-    $('dl').disabled = !blocks.length;
   } finally { busy = false; ready(); show(); }
 };
 
@@ -473,14 +531,14 @@ $('loginf').onsubmit = async e => {
   try {
     const r = await fetch('/api/entrar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clave: $('clave').value }) });
     if (!r.ok) { $('lmsg').textContent = (await r.json()).error || 'No se pudo entrar.'; return; }
-    $('login').hidden = true; $('clave').value = ''; sample = pedir; ready(); $('dl').disabled = !blocks.length;
+    $('login').hidden = true; $('clave').value = ''; sample = pedir; ready(); show();
   } catch (err) { $('lmsg').textContent = 'No se pudo conectar con el servidor.'; }
 };
 (async () => {
   try {
     const st = await (await fetch('/api/estado')).json();
     if (!st.listo) status('El servidor todavía no está configurado (falta la clave de API o la contraseña).', 'err');
-    if (st.ok) { sample = pedir; ready(); $('dl').disabled = !blocks.length; } else pedirClave();
+    if (st.ok) { sample = pedir; ready(); show(); } else pedirClave();
   } catch (e) { status('No se pudo conectar con el servidor.', 'err'); }
 })();
 }
