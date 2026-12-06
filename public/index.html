@@ -97,7 +97,7 @@ details .in{display:grid;gap:10px;padding-top:6px}
       <div class="status" id="status" role="status"></div>
       <details class="estilo" id="estilo" hidden></details>
     </div>
-    <p class="note">Versión 0.6 · las imágenes del libro todavía no se copian al resumen.</p>
+    <p class="note">Versión 0.7 · las imágenes del libro todavía no se copian al resumen.</p>
   </section>
 
   <style>
@@ -138,9 +138,14 @@ details .in{display:grid;gap:10px;padding-top:6px}
   .pop button{min-height:40px;padding:0 10px;border:0;border-radius:9px;background:transparent;color:var(--bg);cursor:pointer;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px}
   .pop button:hover:not(:disabled){background:color-mix(in srgb,var(--bg) 18%,transparent)}.pop button:disabled{opacity:.35;cursor:not-allowed}
   .pop .rojo:hover{background:#c2362e!important;color:#fff}
-  .chat{position:sticky;bottom:10px;z-index:4;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:8px;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+  /* fijo abajo de la ventana, alineado con la columna de la hoja: siempre a mano sin tapar la barra de arriba */
+  .chat{position:fixed;bottom:12px;left:calc(max(3vw,16px) + 350px);right:max(3vw,16px);z-index:7;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:8px;box-shadow:0 10px 34px rgba(0,0,0,.2)}
+  @media(max-width:900px){.chat{left:max(3vw,16px)}}
+  .desk:not(.vacia){padding-bottom:calc(var(--chat-h,150px) + 24px)}
+  .chat .cerrar{position:absolute;top:6px;right:8px;border:0;background:none;color:var(--mute);cursor:pointer;min-width:32px;min-height:32px;border-radius:8px;font-size:13px}
+  .chat.mini .chips,.chat.mini .msgs,.chat.mini .sobre{display:none}
   .vacia .chat,.vacia .hbar{display:none}
-  .msgs{display:grid;gap:6px;max-height:170px;overflow-y:auto}.msgs:empty{display:none}
+  .msgs{display:grid;gap:6px;max-height:150px;margin-right:34px;overflow-y:auto}.msgs:empty{display:none}
   .msgs p{margin:0;padding:7px 12px;border-radius:12px;max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
   .msgs .v{justify-self:end;background:var(--pen);color:var(--pen-ink)}.msgs .c{justify-self:start;background:var(--soft)}
   .sobre{font-size:13px;color:var(--pen);font-weight:600;margin:0}
@@ -178,6 +183,7 @@ details .in{display:grid;gap:10px;padding-top:6px}
       </div></div>
     </div>
     <div class="chat" id="chat">
+      <button class="cerrar" id="mini" type="button" aria-label="Achicar o agrandar el chat" title="Achicar o agrandar">▾</button>
       <div class="msgs" id="msgs" aria-live="polite"></div>
       <p class="sobre" id="sobre" hidden></p>
       <div class="chips" id="chips">
@@ -421,6 +427,9 @@ GP.onclick = e => { const c = +e.target.dataset.c, r = +e.target.dataset.r; if (
 $('fans').onclick = e => { const n = +e.target.dataset.n; if (n) insertar({ item: { t: 'Punto:', c: Array.from({ length: n }, () => '…') }, mark: 'bullet' }); };
 $('addbox1').onclick = () => insertar({ box: [{ title: 'TITOLO', blocks: [{ tree: '…' }] }] });
 $('addbox2').onclick = () => insertar({ box: [{ title: 'A', blocks: [{ tree: '…' }] }, { title: 'B', blocks: [{ tree: '…' }] }] });
+$('mini').onclick = () => { const m = $('chat').classList.toggle('mini'); $('mini').textContent = m ? '▴' : '▾'; };
+$('pedido').onfocus = () => { $('chat').classList.remove('mini'); $('mini').textContent = '▾'; };
+new ResizeObserver(() => document.documentElement.style.setProperty('--chat-h', $('chat').offsetHeight + 'px')).observe($('chat'));
 $('chips').onclick = e => { const t = e.target.dataset.t; if (!t) return; $('pedido').value = t; $('pedido').focus(); $('pedido').setSelectionRange(t.length, t.length); };
 
 // ---- chat para pedir cambios
