@@ -97,7 +97,7 @@ details .in{display:grid;gap:10px;padding-top:6px}
       <div class="status" id="status" role="status"></div>
       <details class="estilo" id="estilo" hidden></details>
     </div>
-    <p class="note">Versión 1.0 · las imágenes del libro todavía no se copian al resumen.</p>
+    <p class="note">Versión 1.1 · las imágenes del libro todavía no se copian al resumen.</p>
   </section>
 
   <style>
@@ -131,6 +131,7 @@ details .in{display:grid;gap:10px;padding-top:6px}
   .sheet .bx th{font-size:12pt;text-align:center}
   .sheet [data-bi]{cursor:pointer;border-radius:2px}
   .sheet [data-bi]:hover{background:rgba(35,70,201,.06)}
+  .sheet .selx{background:rgba(35,70,201,.16)!important;box-shadow:0 0 0 2px rgba(35,70,201,.55);border-radius:2px}
   .sheet .sel{background:rgba(35,70,201,.12)!important;box-shadow:-4px 0 0 #2346c9}
   .empty{color:#8a8f99;font:400 22px/1.4 Kalam,cursive;text-align:center;padding-top:150pt}
   .empty svg{display:block;margin:0 auto 10px}
@@ -226,7 +227,7 @@ details .in{display:grid;gap:10px;padding-top:6px}
 <script>
 {
 const $ = id => document.getElementById(id);
-const files = []; let blocks = [], busy = false, sample = null, downloads = null, sel = [], varios = false, ancla = -1, material = ''; const pila = [], charla = [];
+const files = []; let blocks = [], busy = false, sample = null, downloads = null, sel = [], fsel = [], varios = false, ancla = -1, material = ''; const pila = [], charla = [];
 
 // ---- escala de la hoja
 const fit = () => { const s = $('sheet'), w = $('scale').clientWidth, k = Math.min(1, w / s.offsetWidth); s.style.transform = `scale(${k})`; $('scale').style.height = s.offsetHeight * k + 'px'; if (typeof ubicar === 'function' && $('pop')) ubicar(); };
@@ -400,20 +401,23 @@ function show() {
   $('out').innerHTML = r.html;
   const sh = $('sheet'); sh.style.fontFamily = r.font; sh.style.fontSize = r.pt + 'pt'; sh.style.lineHeight = r.lh; sh.style.paddingLeft = (36 + r.gutter) + 'pt';
   sel = [...new Set(sel)].filter(i => i >= 0 && i < blocks.length).sort((a, b) => a - b);
-  for (const i of sel) for (const el of $('out').querySelectorAll('[data-bi="' + i + '"]')) el.classList.add('sel');
+  fsel = fsel.filter(f => refs.some(r => r.o === f.o && r.k === f.k));
+  if (fsel.length) for (const f of fsel) { const k = refs.findIndex(r => r.o === f.o && r.k === f.k); for (const el of $('out').querySelectorAll('.fx[data-r="' + k + '"], td[data-r="' + k + '"]')) el.classList.add('selx'); }
+  else for (const i of sel) for (const el of $('out').querySelectorAll('[data-bi="' + i + '"]')) el.classList.add('sel');
   const has = blocks.length > 0 && !busy, on = has && sel.length > 0;
-  $('up').disabled = !on || sel[0] === 0; $('down').disabled = !on || sel[sel.length - 1] === blocks.length - 1;
+  $('up').disabled = !on || (fsel.length ? fsel.length > 1 : sel[0] === 0); $('down').disabled = !on || (fsel.length ? fsel.length > 1 : sel[sel.length - 1] === blocks.length - 1);
   $('varios').classList.toggle('act', varios); $('varios').setAttribute('aria-pressed', String(varios));
   $('addbtn').disabled = !has; $('undo').disabled = !pila.length || busy; $('enviar').disabled = !has || !sample; $('dl').disabled = !blocks.length || busy;
   $('desk').classList.toggle('vacia', !blocks.length);
   $('donde').textContent = on ? 'Se agrega debajo de lo seleccionado' : 'Se agrega al final de la hoja';
-  $('sobre').textContent = !on ? '' : sel.length > 1 ? `Sobre: ${sel.length} partes seleccionadas` : 'Sobre: ' + etiqueta(blocks[sel[0]]);
+  const fr = vivos(), txtF = f => String(f.o[f.k] == null ? '' : f.o[f.k]).replace(/\*\*|__/g, '').slice(0, 40);
+  $('sobre').textContent = !on ? '' : fr.length > 1 ? `Sobre: ${fr.length} textos seleccionados` : fr.length ? 'Sobre: ' + (txtF(fr[0]) || 'celda vacía') : sel.length > 1 ? `Sobre: ${sel.length} partes seleccionadas` : 'Sobre: ' + etiqueta(blocks[sel[0]]);
   $('sobre').hidden = !on;
   const uno = on && sel.length === 1 ? blocks[sel[0]] : null, pc = $('pop').classList;
-  pc.toggle('t-nodo', !!uno && (uno.item != null || uno.tree != null)); pc.toggle('t-grid', !!uno && Array.isArray(uno.grid)); pc.toggle('t-box', !!uno && !!uno.box);
+  pc.toggle('t-nodo', fr.length ? fr.length === 1 && fr[0].k === 't' : !!uno && (uno.item != null || uno.tree != null)); pc.toggle('t-grid', !!uno && Array.isArray(uno.grid)); pc.toggle('t-box', !!uno && !!uno.box);
   fit(); showEstilo(); ubicar();
 }
-function ubicar() { $('pop').hidden = !$('out').querySelector('.sel') || busy; }
+function ubicar() { $('pop').hidden = !$('out').querySelector('.sel, .selx') || busy; }
 
 const firstText = n => typeof n === 'string' ? n : Array.isArray(n) ? firstText(n[0] || '') : (n && (n.t || firstText((n.c || n.d || [''])[0]))) || '';
 function etiqueta(b) {
@@ -428,9 +432,12 @@ $('out').onmousedown = e => {
   if (edit && edit.el.contains(e.target)) return;                    // sigue escribiendo en el mismo texto
   const blk = e.target.closest('[data-bi]'); if (!blk) return; const i = +blk.dataset.bi, tx = e.target.closest('[data-r]');
   const mod = e.shiftKey || e.ctrlKey || e.metaKey || varios;
-  if (tx && !mod) {                                                    // clic sobre un texto: se escribe ahí mismo
-    e.preventDefault(); const ref = refs[+tx.dataset.r]; terminar(); sel = [i]; ancla = i; show(); if (ref) empezarObj(ref.o, ref.k, { x: e.clientX, y: e.clientY }); return;
+  if (tx) {                                                           // clic sobre un texto: se selecciona solo ese pedazo y se escribe ahí mismo
+    e.preventDefault(); const ref = refs[+tx.dataset.r]; terminar(); if (!ref) return show();
+    if (mod) { const ya = fsel.findIndex(f => f.o === ref.o && f.k === ref.k); if (ya >= 0) fsel.splice(ya, 1); else fsel.push({ o: ref.o, k: ref.k }); if (!sel.includes(i)) sel.push(i); if (!fsel.length) sel = []; ancla = i; show(); return; }
+    fsel = [{ o: ref.o, k: ref.k }]; sel = [i]; ancla = i; show(); empezarObj(ref.o, ref.k, { x: e.clientX, y: e.clientY }); return;
   }
+  fsel = [];
   e.preventDefault(); terminar();
   if (e.shiftKey && ancla >= 0) { const a = Math.min(ancla, i), b = Math.max(ancla, i); sel = Array.from({ length: b - a + 1 }, (_, k) => a + k); }
   else if (varios || e.ctrlKey || e.metaKey) { sel = sel.includes(i) ? sel.filter(x => x !== i) : sel.concat(i); ancla = i; }
@@ -441,19 +448,35 @@ $('out').onmousedown = e => {
 $('pop').onmousedown = e => e.preventDefault();                       // no sacar el cursor del texto al tocar la burbuja
 $('pop').onclick = e => e.stopPropagation();
 $('varios').onclick = () => { varios = !varios; show(); };
-const mover = d => cambio(() => {
-  const order = d < 0 ? [...sel] : [...sel].reverse();
-  for (const i of order) { const b = blocks.splice(i, 1)[0]; blocks.splice(i + d, 0, b); }
-  sel = sel.map(i => i + d);
-});
+const vivos = () => fsel.map(f => refs.find(r => r.o === f.o && r.k === f.k)).filter(Boolean);
+// dónde vive un pedazo: en la lista de su padre, o (si es el texto principal, un título o un conector) en la lista de partes
+const casa = r => (r.list && r.list.includes(r.o) ? { list: r.list, it: r.o } : r.blist && r.blist.includes(r.b) && r.kind !== 'cell' && r.kind !== 'boxtitle' && r.k !== 'j' ? { list: r.blist, it: r.b, bloque: true } : null);
+const mover = d => {
+  const fr = (cerrarEd(), vivos());
+  if (fr.length) { const c = casa(fr[0]); if (!c) return; const i = c.list.indexOf(c.it), j = i + d; if (j < 0 || j >= c.list.length) return; cambio(() => { c.list.splice(i, 1); c.list.splice(j, 0, c.it); if (c.list === blocks) { sel = [j]; ancla = j; } }); return; }
+  cambio(() => { const order = d < 0 ? [...sel] : [...sel].reverse(); for (const i of order) { const b = blocks.splice(i, 1)[0]; blocks.splice(i + d, 0, b); } sel = sel.map(i => i + d); });
+};
 $('up').onclick = () => mover(-1);
 $('down').onclick = () => mover(1);
-const correr = d => cambio(() => { for (const i of sel) { const b = blocks[i]; if (b.gap != null || b.title != null) continue; const v = Math.max(-12, Math.min(30, (Number(b.dx) || 0) + d)); if (v) b.dx = v; else delete b.dx; } });
+const paso = (o, d) => { const v = Math.max(-20, Math.min(40, (Number(o.dx) || 0) + d)); if (v) o.dx = v; else delete o.dx; };
+const correr = d => {
+  const fr = (cerrarEd(), vivos());
+  if (fr.length) return cambio(() => { for (const r of fr) { if (r.k === 't') paso(r.o, d); else if (r.b && r.kind !== 'cell' && r.kind !== 'boxtitle' && r.k !== 'j' && r.k !== 'title') paso(r.b, d); } });
+  cambio(() => { for (const i of sel) { const b = blocks[i]; if (b.gap != null || b.title != null) continue; paso(b, d); } });
+};
 $('izq').onclick = () => correr(-1);
 $('der').onclick = () => correr(1);
-$('dup').onclick = () => cambio(() => { const last = sel[sel.length - 1], copia = sel.map(i => JSON.parse(JSON.stringify(blocks[i]))); blocks.splice(last + 1, 0, ...copia); sel = copia.map((_, k) => last + 1 + k); });
-$('del').onclick = () => cambio(() => { for (const i of [...sel].reverse()) blocks.splice(i, 1); sel = []; varios = false; });
-$('undo').onclick = () => { cerrarEd(); if (!pila.length) return; blocks = JSON.parse(pila.pop()); sel = []; guardar(); show(); };
+$('dup').onclick = () => {
+  const fr = (cerrarEd(), vivos());
+  if (fr.length) return cambio(() => { for (const r of fr) { const c = casa(r); if (!c) continue; c.list.splice(c.list.indexOf(c.it) + 1, 0, JSON.parse(JSON.stringify(c.it))); } });
+  cambio(() => { const last = sel[sel.length - 1], copia = sel.map(i => JSON.parse(JSON.stringify(blocks[i]))); blocks.splice(last + 1, 0, ...copia); sel = copia.map((_, k) => last + 1 + k); });
+};
+$('del').onclick = () => {
+  const fr = (cerrarEd(), vivos());
+  if (fr.length) return cambio(() => { for (const r of fr) { const c = casa(r); if (c) c.list.splice(c.list.indexOf(c.it), 1); else if (r.k === 'j') delete r.o.j; else if (r.kind === 'cell') r.o[r.k] = ''; } fsel = []; sel = []; varios = false; });
+  cambio(() => { for (const i of [...sel].reverse()) blocks.splice(i, 1); sel = []; varios = false; });
+};
+$('undo').onclick = () => { cerrarEd(); if (!pila.length) return; blocks = JSON.parse(pila.pop()); sel = []; fsel = []; guardar(); show(); };
 const at = () => (sel.length ? sel[sel.length - 1] + 1 : blocks.length);
 const insertar = b => { cerrarMenu(); cambio(() => { const i = at(); blocks.splice(i, 0, b); sel = [i]; ancla = i; varios = false; }); const k0 = refs.findIndex(r => r.b === blocks[sel[0]]); if (k0 >= 0) empezar(k0, null, true); const el = $('out').querySelector('.sel'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
 // menú Agregar
@@ -461,7 +484,7 @@ const cerrarMenu = () => { $('addmenu').hidden = true; $('addbtn').setAttribute(
 $('addbtn').onclick = e => { e.stopPropagation(); const m = $('addmenu'); m.hidden = !m.hidden; $('addbtn').setAttribute('aria-expanded', String(!m.hidden)); };
 $('addmenu').onclick = e => e.stopPropagation();
 document.addEventListener('click', cerrarMenu);
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { cerrarMenu(); if (edit) { terminar(true); show(); } else if (sel.length) { sel = []; varios = false; show(); } } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { cerrarMenu(); if (edit) { terminar(true); show(); } else if (sel.length) { sel = []; fsel = []; varios = false; show(); } } });
 document.addEventListener('keydown', e => { if (!sel.length || busy || edit || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || !e.altKey) return; const k = { ArrowLeft: 'izq', ArrowRight: 'der', ArrowUp: 'up', ArrowDown: 'down' }[e.key]; if (k && !$(k).disabled) { e.preventDefault(); $(k).click(); } });
 // tabla: cuadrícula para elegir columnas × filas
 const GP = $('gridpick'), GC = 6, GR = 6;
@@ -490,19 +513,20 @@ function normAll(bs) {
     if (Array.isArray(b.grid)) b.grid.forEach(r => Array.isArray(r) && r.forEach(c => c && typeof c === 'object' && normAll(c.blocks)));
   }
 }
-const simp = n => { const o = { t: n.t }; if (n.c && n.c.length) o.c = n.c.map(simp); if (n.d && n.d.length) o.d = n.d.map(simp); if (n.j && String(n.j).trim()) o.j = n.j; return Object.keys(o).length === 1 ? o.t : o; };
+const simp = n => { const o = { t: n.t }; if (n.dx) o.dx = n.dx; if (n.c && n.c.length) o.c = n.c.map(simp); if (n.d && n.d.length) o.d = n.d.map(simp); if (n.j && String(n.j).trim()) o.j = n.j; return Object.keys(o).length === 1 ? o.t : o; };
 const limpiar = bs => { for (const b of bs || []) { if (b.item != null) b.item = simp(N(b.item)); if (b.tree != null) b.tree = simp(N(b.tree)); if (b.box) b.box.forEach(c => limpiar(c.blocks)); if (Array.isArray(b.grid)) b.grid.forEach(r => r.forEach(c => c && typeof c === 'object' && limpiar(c.blocks))); } return bs; };
 const compacto = () => limpiar(JSON.parse(JSON.stringify(blocks)));     // forma corta, para mandarle a Claude
 const esNodo = ref => ref && ref.k === 't';
 function empezarObj(o, k, pt, todo) { const i = refs.findIndex(r => r.o === o && r.k === k); if (i >= 0) empezar(i, pt, todo); }
 function empezar(k, pt, todo) {
   const ref = refs[k]; if (!ref || busy) return;
+  if (!fsel.some(f => f.o === ref.o && f.k === ref.k)) { fsel = [{ o: ref.o, k: ref.k }]; for (const e2 of $('out').querySelectorAll('.sel, .selx')) e2.classList.remove('sel', 'selx'); }
   const els = [...$('out').querySelectorAll('[data-r="' + k + '"]')], spans = els.filter(e => e.classList.contains('fx'));
   let el = spans[0];
   if (!el) { const cont = els[0]; if (!cont) return; cont.textContent = ''; el = document.createElement('span'); el.className = 'fx'; el.dataset.r = k; cont.append(el); }
   const raw = String(ref.o[ref.k] == null ? '' : ref.o[ref.k]);
   spans.slice(1).forEach(o => { o.textContent = ''; });               // un texto cortado en varios renglones se escribe entero en el primero
-  el.textContent = raw; el.classList.add('editando'); el.contentEditable = 'true'; try { el.contentEditable = 'plaintext-only'; } catch (e) { }
+  el.textContent = raw; el.classList.add('editando', 'selx'); el.contentEditable = 'true'; try { el.contentEditable = 'plaintext-only'; } catch (e) { }
   edit = { el, ref, antes: raw, snap: JSON.stringify(blocks) };
   el.onblur = () => setTimeout(() => { if (edit && edit.el === el) { terminar(); show(); } }, 0);
   el.focus();
@@ -532,6 +556,7 @@ const estr = fn => { pila.push(JSON.stringify(blocks)); if (pila.length > 40) pi
 // agregar pedazos desde el texto en que se está escribiendo (o desde el punto seleccionado)
 function nodoActual() {
   if (edit && esNodo(edit.ref)) { const ref = edit.ref; terminar(); return ref; }
+  const f0 = (terminar(), vivos())[0]; if (f0 && esNodo(f0)) return f0;
   terminar(); const b = sel.length === 1 ? blocks[sel[0]] : null; if (!b) return null;
   const o = b.item != null ? b.item : b.tree; return o && typeof o === 'object' ? { o, k: 't', b, blist: blocks, kind: 'root' } : null;
 }
@@ -581,7 +606,7 @@ $('chatf').onsubmit = async e => {
   e.preventDefault(); cerrarEd(); const pedido = $('pedido').value.trim(); if (!pedido || busy || !blocks.length || !sample) return;
   busy = true; ready(); show(); $('pedido').value = ''; burbuja('v', pedido); const espera = burbuja('c', '…');
   try {
-    const res = await sample({ tipo: 'editar', pedido, materia: $('materia').value, seleccion: sel.map(i => i + 1), historial: charla, material,
+    const res = await sample({ tipo: 'editar', pedido, materia: $('materia').value, seleccion: sel.map(i => i + 1), fragmentos: vivos().map(f => String(f.o[f.k] || '')).filter(Boolean).slice(0, 12), historial: charla, material,
       lineas: compacto().map((b, k) => `${k + 1}: ${JSON.stringify(b)}`).join('\n') }, {});
     const ops = parseLines(res.text), msg = (ops.find(o => o.msg) || {}).msg, r = aplicar(ops.filter(o => o.op));
     if (r.n) { pila.push(JSON.stringify(blocks)); blocks = r.blocks; sel = []; varios = false; guardar(); }

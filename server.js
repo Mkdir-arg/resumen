@@ -101,9 +101,9 @@ Regole:
 - Tocca solo ciò che serve: non riscrivere blocchi che non c'entrano. Per cambiare l'interno di un riquadro, sostituisci tutto il blocco del riquadro.
 - "Un punto da cui escono N frecce" = un item con N complementi in "c" (l'app disegna le frecce). Cose che convergono = "j". Tabella con colonne e righe = "grid". Riquadro con titolo = "box".
 - Mantieni il tuo stile (scala, pezzi brevi, abbreviazioni ogni tanto). Non inventare contenuti: se servono informazioni nuove prendile dal MATERIALE; se non ci sono, lascia "…" e dillo in "msg".
-- Ogni blocco può avere "dx": numero intero che lo sposta a destra (positivo) o a sinistra (negativo) a passi di circa 0,6 cm. Se Verónica chiede di spostare qualcosa a destra/sinistra, cambia "dx" e non toccare il resto. Mantieni i "dx" che ci sono già.
+- Ogni blocco può avere "dx": numero intero che lo sposta a destra (positivo) o a sinistra (negativo) a passi di circa 0,6 cm. Se Verónica chiede di spostare qualcosa a destra/sinistra, cambia "dx" e non toccare il resto. Anche un singolo nodo di un ALBERO può avere "dx" ({"t":"testo","dx":2}): sposta solo quel pezzo. Mantieni i "dx" che ci sono già.
 - Finisci sempre con una riga "msg".
-${selTxt(b.seleccion)}${hist ? `\nCONVERSAZIONE PRECEDENTE:\n${hist}\n` : ''}
+${selTxt(b.seleccion)}${Array.isArray(b.fragmentos) && b.fragmentos.length ? `Dentro quel blocco ha selezionato solo ${b.fragmentos.length > 1 ? 'questi pezzi' : 'questo pezzo'}: ${b.fragmentos.slice(0, 12).map(t => JSON.stringify(clip(t, 120))).join(', ')}. "questo" si riferisce a ${b.fragmentos.length > 1 ? 'quei pezzi' : 'quel pezzo'}, non a tutto il blocco.\n` : ''}${hist ? `\nCONVERSAZIONE PRECEDENTE:\n${hist}\n` : ''}
 RIASSUNTO:
 ${clip(b.lineas, 200000)}
 ${b.material ? `\nMATERIALE (solo come fonte per aggiunte):\n"""\n${clip(b.material, 60000)}\n"""\n` : ''}

@@ -78,8 +78,10 @@
     }
     const minW = Math.min(140, maxX * 0.45);
     if (maxX - x < minW) x = Math.max(0, maxX - minW);
-    const parts = wrapRuns(runs, maxX - x);
-    parts.forEach((p, i) => { (rows[r + i] = rows[r + i] || []).push({ x, runs: p, ref }); });
+    // dx del nodo: corre solo este pedazo; lo que cuelga de él no se mueve
+    const sx = Math.max(-x, Math.min(Math.max(0, maxX - 40 - x), (n.src && Number(n.src.dx) || 0) * STEP)), xs = x + sx;
+    const parts = wrapRuns(runs, maxX - xs);
+    parts.forEach((p, i) => { (rows[r + i] = rows[r + i] || []).push({ x: xs, runs: p, ref }); });
     const lastR = r + parts.length - 1;
     const endX = x + width(parts[parts.length - 1]);
     let nr = lastR + 1;
@@ -94,7 +96,7 @@
       const k = starts.length, rA = starts[0], rZ = starts[k - 1];
       if (cr === lastR && k >= 2) {
         // horquilla ⌐ (2-3 hijos) o abanico de curvas (4+)
-        const px = endX + 2, vx = cx - 4, y0 = lastR + MID;
+        const px = endX + sx + 2, vx = cx - 4, y0 = lastR + MID;
         let path;
         if (k < 4) path = [['M', px, y0], ['L', vx, y0], ['L', vx, rZ + MID + 0.1]];
         else {
