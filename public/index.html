@@ -97,17 +97,17 @@ details .in{display:grid;gap:10px;padding-top:6px}
       <div class="status" id="status" role="status"></div>
       <details class="estilo" id="estilo" hidden></details>
     </div>
-    <p class="note">Versión 0.9 · las imágenes del libro todavía no se copian al resumen.</p>
+    <p class="note">Versión 1.0 · las imágenes del libro todavía no se copian al resumen.</p>
   </section>
 
   <style>
   .desk{display:grid;gap:12px}
-  .hbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:relative}
+  .hbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:6;background:var(--bg);padding:8px 0}
   .hbar .sp{flex:1}
   .ib{min-height:42px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:8px}
   .ib:hover:not(:disabled){border-color:var(--pen);color:var(--pen)}.ib:disabled{opacity:.4;cursor:not-allowed}
   .ib.pri{background:var(--pen);border-color:var(--pen);color:var(--pen-ink)}.ib.pri:hover:not(:disabled){color:var(--pen-ink);filter:brightness(1.08)}
-  .menu{position:absolute;top:50px;left:0;z-index:6;width:min(330px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.18);padding:14px;display:grid;gap:14px}
+  .menu{position:absolute;top:58px;left:0;z-index:6;width:min(330px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.18);padding:14px;display:grid;gap:14px}
   .menu h3{margin:0 0 6px;font-size:14px;font-weight:700}
   .menu .don{margin:0;font-size:13px;color:var(--mute)}
   .gp{display:grid;grid-template-columns:repeat(6,26px);gap:4px}
@@ -134,10 +134,16 @@ details .in{display:grid;gap:10px;padding-top:6px}
   .sheet .sel{background:rgba(35,70,201,.12)!important;box-shadow:-4px 0 0 #2346c9}
   .empty{color:#8a8f99;font:400 22px/1.4 Kalam,cursive;text-align:center;padding-top:150pt}
   .empty svg{display:block;margin:0 auto 10px}
-  .pop{position:absolute;z-index:5;display:flex;gap:2px;background:var(--ink);border-radius:12px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+  .pop{flex:1 1 100%;display:flex;gap:2px;background:var(--ink);border-radius:12px;padding:4px}
   .pop button{min-height:40px;padding:0 10px;border:0;border-radius:9px;background:transparent;color:var(--bg);cursor:pointer;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px}
   .pop button:hover:not(:disabled){background:color-mix(in srgb,var(--bg) 18%,transparent)}.pop button:disabled{opacity:.35;cursor:not-allowed}
   .pop .rojo:hover{background:#c2362e!important;color:#fff}
+  .pop{flex-wrap:wrap}
+  .pop .g{display:none}.pop.t-nodo .g-nodo,.pop.t-grid .g-grid,.pop.t-box .g-box{display:contents}
+  .sheet .fx{cursor:text;border-radius:2px}.sheet .fx:hover{background:rgba(35,70,201,.13)}
+  .sheet td[data-r],.sheet th[data-r]{cursor:text}
+  .sheet .editando{background:#fff!important;outline:2px solid #2346c9;outline-offset:1px;display:inline-block;min-width:24px;white-space:pre-wrap;vertical-align:top;max-width:520pt}
+  .hbar .pop .sp{flex:none;align-self:stretch}
   .pop .sp{width:1px;background:color-mix(in srgb,var(--bg) 30%,transparent);margin:6px 3px}
   .pop .act{background:var(--pen)!important;color:#fff}
   /* fijo abajo de la ventana, alineado con la columna de la hoja: siempre a mano sin tapar la barra de arriba */
@@ -188,11 +194,11 @@ details .in{display:grid;gap:10px;padding-top:6px}
         <div><h3>Recuadro</h3><div class="opts"><button class="opt" id="addbox1">Con título</button><button class="opt" id="addbox2">Comparación A | B</button></div></div>
         <p class="don" id="donde">Se agrega al final de la hoja</p>
       </div>
+      <div class="pop" id="pop" role="toolbar" aria-label="Acciones sobre lo seleccionado" hidden>
+        <button id="izq" title="Correr a la izquierda (Alt + ←)" aria-label="Correr a la izquierda"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10H4M9 5l-5 5 5 5"/></svg></button><button id="der" title="Correr a la derecha (Alt + →)" aria-label="Correr a la derecha"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></button><i class="sp"></i><button id="up" title="Subir (Alt + ↑)" aria-label="Subir"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 16V4M5 9l5-5 5 5"/></svg></button><button id="down" title="Bajar (Alt + ↓)" aria-label="Bajar"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v12M5 11l5 5 5-5"/></svg></button><i class="sp"></i><button id="dup"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="9" height="9" rx="2"/><path d="M4 13V5a1 1 0 0 1 1-1h8"/></svg><span>Duplicar</span></button><button id="del" class="rojo"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10"/></svg><span>Eliminar</span></button><i class="sp"></i><span class="g g-nodo"><button id="addc" title="Agregar un pedazo a la derecha, con flecha (Tab)"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h9M9 6l4 4-4 4M17 5v10"/></svg><span>A la derecha</span></button><button id="addd" title="Agregar un pedazo en escalera, debajo (Ctrl + Enter)"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v7h9M10 8l3 3-3 3"/></svg><span>En escalera</span></button><i class="sp"></i></span><span class="g g-grid"><button id="gf">+ Fila</button><button id="gc2">+ Columna</button><button id="gfm">− Fila</button><button id="gcm">− Columna</button><i class="sp"></i></span><span class="g g-box"><button id="bc">+ Columna</button><button id="bcm">− Columna</button><i class="sp"></i></span><button id="varios" aria-pressed="false" title="Seguir tocando para sumar más partes (o Mayús + clic para un tramo)"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h3M4 10h3M4 15h3M10 5h6M10 10h6M10 15h6"/></svg><span>Elegir varias</span></button>
+      </div>
     </div>
     <div class="stage" id="stage">
-      <div class="pop" id="pop" role="toolbar" aria-label="Acciones sobre lo seleccionado" hidden>
-        <button id="escribir" title="Escribir o corregir el texto (doble clic)"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16l1-4 8.5-8.5a1.4 1.4 0 0 1 2 0l1 1a1.4 1.4 0 0 1 0 2L8 15z"/><path d="M12 5l3 3"/></svg><span>Escribir</span></button><i class="sp"></i><button id="izq" title="Correr a la izquierda (Alt + ←)" aria-label="Correr a la izquierda"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10H4M9 5l-5 5 5 5"/></svg></button><button id="der" title="Correr a la derecha (Alt + →)" aria-label="Correr a la derecha"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></button><i class="sp"></i><button id="up" title="Subir (Alt + ↑)" aria-label="Subir"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 16V4M5 9l5-5 5 5"/></svg></button><button id="down" title="Bajar (Alt + ↓)" aria-label="Bajar"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v12M5 11l5 5 5-5"/></svg></button><i class="sp"></i><button id="dup"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="9" height="9" rx="2"/><path d="M4 13V5a1 1 0 0 1 1-1h8"/></svg><span>Duplicar</span></button><button id="del" class="rojo"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10"/></svg><span>Eliminar</span></button><i class="sp"></i><button id="varios" aria-pressed="false" title="Seguir tocando para sumar más partes (o Mayús + clic para un tramo)"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h3M4 10h3M4 15h3M10 5h6M10 10h6M10 15h6"/></svg><span>Elegir varias</span></button>
-      </div>
       <div class="scale" id="scale"><div class="sheet" id="sheet">
         <div class="empty" id="empty">
           <svg width="260" height="90" viewBox="0 0 260 90" fill="none" stroke="#2346c9" stroke-width="2.2" stroke-linecap="round"><path d="M20 20h70M108 20h60M108 44h70M190 44h50M108 68h40"/><path d="M92 22c8 4 10 14 14 20" stroke-dasharray="3 5"/><path d="M178 46c4 2 7 3 10 0" stroke-dasharray="3 5"/><path d="M100 39l6 4-1-7"/></svg>
@@ -208,12 +214,7 @@ details .in{display:grid;gap:10px;padding-top:6px}
       <div class="chips" id="chips">
         <button data-t="Hacé una tabla con ">Hacé una tabla con…</button><button data-t="Pasá esto a un recuadro de comparación">Pasalo a un recuadro</button><button data-t="Hacé esto más corto">Más corto</button><button data-t="Agregá lo que falta sobre ">Agregá lo que falta sobre…</button><button data-t="Mové esto debajo de ">Mové esto debajo de…</button>
       </div>
-      <div class="ed" id="ed" hidden>
-        <div class="edh"><b id="edtit">Escribir</b><span class="sp"></span><button class="ib" id="edok" type="button">Listo</button></div>
-        <div class="edb" id="edbody"></div>
-        <p class="edn">Enter: otro renglón igual · <b>→</b> agrega a la derecha · <b>↘</b> agrega en escalera · **negrita** · __subrayado__</p>
-      </div>
-      <form id="chatf"><textarea id="pedido" rows="1" aria-label="Pedido para Claude" placeholder="Pedile un cambio a Claude: tocá una o varias partes de la hoja y escribí qué querés…"></textarea><button class="btn" id="enviar" disabled aria-label="Enviar"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l14-6-5 14-3-6z"/></svg></button></form>
+      <form id="chatf"><textarea id="pedido" rows="1" aria-label="Pedido para Claude" placeholder="Pedile un cambio a Claude…"></textarea><button class="btn" id="enviar" disabled aria-label="Enviar"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l14-6-5 14-3-6z"/></svg></button></form>
     </div>
   </section>
 </main>
@@ -394,7 +395,8 @@ function parseLines(text) {
 }
 function show() {
   $('empty').hidden = blocks.length > 0;
-  const r = VEngine.previewHtml(blocks, prof(), { marks: $('marks').checked });
+  edit = null; normAll(blocks);
+  const r = VEngine.previewHtml(blocks, prof(), { marks: $('marks').checked }); refs = r.refs;
   $('out').innerHTML = r.html;
   const sh = $('sheet'); sh.style.fontFamily = r.font; sh.style.fontSize = r.pt + 'pt'; sh.style.lineHeight = r.lh; sh.style.paddingLeft = (36 + r.gutter) + 'pt';
   sel = [...new Set(sel)].filter(i => i >= 0 && i < blocks.length).sort((a, b) => a - b);
@@ -407,20 +409,11 @@ function show() {
   $('donde').textContent = on ? 'Se agrega debajo de lo seleccionado' : 'Se agrega al final de la hoja';
   $('sobre').textContent = !on ? '' : sel.length > 1 ? `Sobre: ${sel.length} partes seleccionadas` : 'Sobre: ' + etiqueta(blocks[sel[0]]);
   $('sobre').hidden = !on;
-  $('escribir').disabled = !has || sel.length !== 1;
-  if (edIdx >= 0 && (busy || sel.length !== 1 || sel[0] !== edIdx)) { if (!busy && sel.length === 1) abrirEd(sel[0]); else cerrarEd(); }
+  const uno = on && sel.length === 1 ? blocks[sel[0]] : null, pc = $('pop').classList;
+  pc.toggle('t-nodo', !!uno && (uno.item != null || uno.tree != null)); pc.toggle('t-grid', !!uno && Array.isArray(uno.grid)); pc.toggle('t-box', !!uno && !!uno.box);
   fit(); showEstilo(); ubicar();
 }
-function ubicar() {
-  const pop = $('pop'), els = [...$('out').querySelectorAll('.sel')];
-  if (!els.length || busy) { pop.hidden = true; return; }
-  pop.hidden = false;
-  const st = $('stage').getBoundingClientRect(), a = els[0].getBoundingClientRect(), b = els[els.length - 1].getBoundingClientRect();
-  const w = pop.offsetWidth, h = pop.offsetHeight;
-  let top = a.top - st.top - h - 8; if (a.top - h - 8 < 70) top = b.bottom - st.top + 8;
-  pop.style.top = Math.max(0, top) + 'px';
-  pop.style.left = Math.max(0, Math.min(st.width - w, a.left - st.left)) + 'px';
-}
+function ubicar() { $('pop').hidden = !$('out').querySelector('.sel') || busy; }
 
 const firstText = n => typeof n === 'string' ? n : Array.isArray(n) ? firstText(n[0] || '') : (n && (n.t || firstText((n.c || n.d || [''])[0]))) || '';
 function etiqueta(b) {
@@ -428,18 +421,24 @@ function etiqueta(b) {
   return String(t).replace(/\*\*|__/g, '').slice(0, 40);
 }
 function guardar() { try { localStorage.setItem('rv-last', JSON.stringify(blocks)); } catch (e) { } }
-function cambio(fn) { commitEd(); pila.push(JSON.stringify(blocks)); if (pila.length > 40) pila.shift(); fn(); if (edIdx >= 0) edSnap = canon(); guardar(); show(); }
-let ultimo = { i: -1, t: 0 };
-$('out').onclick = e => {
-  e.stopPropagation(); cerrarMenu(); const el = e.target.closest('[data-bi]'); if (!el || busy) return; const i = +el.dataset.bi;
-  const ahora = Date.now(), doble = ultimo.i === i && ahora - ultimo.t < 400; ultimo = { i, t: ahora };
-  if (doble && !e.shiftKey && !e.ctrlKey && !e.metaKey && !varios) { sel = [i]; ancla = i; show(); abrirEd(i); return; }   // doble clic: escribir
+function cambio(fn) { cerrarEd(); pila.push(JSON.stringify(blocks)); if (pila.length > 40) pila.shift(); fn(); guardar(); show(); }
+$('out').onclick = e => e.stopPropagation();
+$('out').onmousedown = e => {
+  cerrarMenu(); if (busy || e.button) return;
+  if (edit && edit.el.contains(e.target)) return;                    // sigue escribiendo en el mismo texto
+  const blk = e.target.closest('[data-bi]'); if (!blk) return; const i = +blk.dataset.bi, tx = e.target.closest('[data-r]');
+  const mod = e.shiftKey || e.ctrlKey || e.metaKey || varios;
+  if (tx && !mod) {                                                    // clic sobre un texto: se escribe ahí mismo
+    e.preventDefault(); const ref = refs[+tx.dataset.r]; terminar(); sel = [i]; ancla = i; show(); if (ref) empezarObj(ref.o, ref.k, { x: e.clientX, y: e.clientY }); return;
+  }
+  e.preventDefault(); terminar();
   if (e.shiftKey && ancla >= 0) { const a = Math.min(ancla, i), b = Math.max(ancla, i); sel = Array.from({ length: b - a + 1 }, (_, k) => a + k); }
   else if (varios || e.ctrlKey || e.metaKey) { sel = sel.includes(i) ? sel.filter(x => x !== i) : sel.concat(i); ancla = i; }
   else { sel = sel.length === 1 && sel[0] === i ? [] : [i]; ancla = i; }
   if (!sel.length) varios = false;
   show();
 };
+$('pop').onmousedown = e => e.preventDefault();                       // no sacar el cursor del texto al tocar la burbuja
 $('pop').onclick = e => e.stopPropagation();
 $('varios').onclick = () => { varios = !varios; show(); };
 const mover = d => cambio(() => {
@@ -456,14 +455,14 @@ $('dup').onclick = () => cambio(() => { const last = sel[sel.length - 1], copia 
 $('del').onclick = () => cambio(() => { for (const i of [...sel].reverse()) blocks.splice(i, 1); sel = []; varios = false; });
 $('undo').onclick = () => { cerrarEd(); if (!pila.length) return; blocks = JSON.parse(pila.pop()); sel = []; guardar(); show(); };
 const at = () => (sel.length ? sel[sel.length - 1] + 1 : blocks.length);
-const insertar = b => { cerrarMenu(); cambio(() => { const i = at(); blocks.splice(i, 0, b); sel = [i]; ancla = i; varios = false; }); abrirEd(sel[0]); const el = $('out').querySelector('.sel'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+const insertar = b => { cerrarMenu(); cambio(() => { const i = at(); blocks.splice(i, 0, b); sel = [i]; ancla = i; varios = false; }); const k0 = refs.findIndex(r => r.b === blocks[sel[0]]); if (k0 >= 0) empezar(k0, null, true); const el = $('out').querySelector('.sel'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
 // menú Agregar
 const cerrarMenu = () => { $('addmenu').hidden = true; $('addbtn').setAttribute('aria-expanded', 'false'); };
 $('addbtn').onclick = e => { e.stopPropagation(); const m = $('addmenu'); m.hidden = !m.hidden; $('addbtn').setAttribute('aria-expanded', String(!m.hidden)); };
 $('addmenu').onclick = e => e.stopPropagation();
 document.addEventListener('click', cerrarMenu);
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { cerrarMenu(); if (sel.length) { sel = []; varios = false; show(); } } });
-document.addEventListener('keydown', e => { if (!sel.length || busy || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || !e.altKey) return; const k = { ArrowLeft: 'izq', ArrowRight: 'der', ArrowUp: 'up', ArrowDown: 'down' }[e.key]; if (k && !$(k).disabled) { e.preventDefault(); $(k).click(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { cerrarMenu(); if (edit) { terminar(true); show(); } else if (sel.length) { sel = []; varios = false; show(); } } });
+document.addEventListener('keydown', e => { if (!sel.length || busy || edit || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || !e.altKey) return; const k = { ArrowLeft: 'izq', ArrowRight: 'der', ArrowUp: 'up', ArrowDown: 'down' }[e.key]; if (k && !$(k).disabled) { e.preventDefault(); $(k).click(); } });
 // tabla: cuadrícula para elegir columnas × filas
 const GP = $('gridpick'), GC = 6, GR = 6;
 for (let r = 1; r <= GR; r++) for (let c = 1; c <= GC; c++) { const b = document.createElement('button'); b.type = 'button'; b.dataset.c = c; b.dataset.r = r; b.setAttribute('aria-label', `Tabla de ${c} columnas y ${r} filas`); GP.append(b); }
@@ -479,89 +478,89 @@ $('pedido').onfocus = () => { $('chat').classList.remove('mini'); $('mini').text
 new ResizeObserver(() => document.documentElement.style.setProperty('--chat-h', $('chat').offsetHeight + 'px')).observe($('chat'));
 $('chips').onclick = e => { const t = e.target.dataset.t; if (!t) return; $('pedido').value = t; $('pedido').focus(); $('pedido').setSelectionRange(t.length, t.length); };
 
-// ---- escribir a mano sobre una parte
-let edIdx = -1, edSnap = null, edT = 0;
-const norm = n => typeof n === 'string' ? { t: n } : Array.isArray(n) ? { t: '', c: n.map(norm) } : Object.assign({ t: n.t || n.text || '' }, n.c ? { c: n.c.map(norm) } : {}, n.d ? { d: n.d.map(norm) } : {}, n.j ? { j: String(typeof n.j === 'object' ? n.j.t || '' : n.j) } : {});
-const simp = n => { n = norm(n); const o = { t: n.t }; if (n.c && n.c.length) o.c = n.c.map(simp); if (n.d && n.d.length) o.d = n.d.map(simp); if (n.j && n.j.trim()) o.j = n.j; return Object.keys(o).length === 1 ? o.t : o; };
-const limpiar = bs => { for (const b of bs || []) { if (b.item != null) b.item = simp(b.item); if (b.tree != null) b.tree = simp(b.tree); if (b.box) b.box.forEach(c => limpiar(c.blocks)); if (Array.isArray(b.grid)) b.grid.forEach(r => r.forEach(c => c && typeof c === 'object' && limpiar(c.blocks))); } return bs; };
-const canon = () => JSON.stringify(limpiar(JSON.parse(JSON.stringify(blocks))));
-function commitEd() { if (edIdx < 0) return; const cur = canon(); if (cur !== edSnap) { pila.push(edSnap); if (pila.length > 40) pila.shift(); edSnap = cur; } }
-function abrirEd(i) {
-  if (busy || !blocks[i]) return; if (edIdx >= 0) commitEd();
-  edIdx = i; edSnap = canon(); $('chat').classList.add('escribe'); $('chat').classList.remove('mini'); $('ed').hidden = false; pintarEd(null, true);
+// ---- escribir directamente sobre la hoja
+let refs = [], edit = null;
+const N = n => { if (typeof n === 'string') return { t: n }; if (Array.isArray(n)) return { t: '', c: n.map(N) }; if (n.t == null) n.t = n.text || ''; if (n.c) n.c = n.c.map(N); if (n.d) n.d = n.d.map(N); if (n.j && typeof n.j === 'object') n.j = n.j.t || ''; return n; };
+function normAll(bs) {
+  for (const b of bs || []) {
+    if (!b || typeof b !== 'object') continue;
+    if (b.text != null && b.tree == null) { b.tree = b.text; delete b.text; }
+    if (b.item != null) b.item = N(b.item); if (b.tree != null) b.tree = N(b.tree);
+    if (b.box) { if (!Array.isArray(b.box)) b.box = [b.box]; b.box.forEach(c => normAll(c.blocks = c.blocks || [])); }
+    if (Array.isArray(b.grid)) b.grid.forEach(r => Array.isArray(r) && r.forEach(c => c && typeof c === 'object' && normAll(c.blocks)));
+  }
 }
-function cerrarEd() {
-  if (edIdx < 0) return; clearTimeout(edT);
-  const b = blocks[edIdx], textos = []; const junta = n => { n = norm(n); textos.push(n.t, n.j || ''); (n.c || []).forEach(junta); (n.d || []).forEach(junta); };
-  if (b && (b.item != null || b.tree != null)) { junta(b.item != null ? b.item : b.tree); if (!textos.join('').trim()) { blocks.splice(edIdx, 1); sel = []; } }   // un punto que quedó sin texto no se guarda
-  commitEd(); limpiar(blocks); edIdx = -1; $('chat').classList.remove('escribe'); $('ed').hidden = true; guardar();
+const simp = n => { const o = { t: n.t }; if (n.c && n.c.length) o.c = n.c.map(simp); if (n.d && n.d.length) o.d = n.d.map(simp); if (n.j && String(n.j).trim()) o.j = n.j; return Object.keys(o).length === 1 ? o.t : o; };
+const limpiar = bs => { for (const b of bs || []) { if (b.item != null) b.item = simp(N(b.item)); if (b.tree != null) b.tree = simp(N(b.tree)); if (b.box) b.box.forEach(c => limpiar(c.blocks)); if (Array.isArray(b.grid)) b.grid.forEach(r => r.forEach(c => c && typeof c === 'object' && limpiar(c.blocks))); } return bs; };
+const compacto = () => limpiar(JSON.parse(JSON.stringify(blocks)));     // forma corta, para mandarle a Claude
+const esNodo = ref => ref && ref.k === 't';
+function empezarObj(o, k, pt, todo) { const i = refs.findIndex(r => r.o === o && r.k === k); if (i >= 0) empezar(i, pt, todo); }
+function empezar(k, pt, todo) {
+  const ref = refs[k]; if (!ref || busy) return;
+  const els = [...$('out').querySelectorAll('[data-r="' + k + '"]')], spans = els.filter(e => e.classList.contains('fx'));
+  let el = spans[0];
+  if (!el) { const cont = els[0]; if (!cont) return; cont.textContent = ''; el = document.createElement('span'); el.className = 'fx'; el.dataset.r = k; cont.append(el); }
+  const raw = String(ref.o[ref.k] == null ? '' : ref.o[ref.k]);
+  spans.slice(1).forEach(o => { o.textContent = ''; });               // un texto cortado en varios renglones se escribe entero en el primero
+  el.textContent = raw; el.classList.add('editando'); el.contentEditable = 'true'; try { el.contentEditable = 'plaintext-only'; } catch (e) { }
+  edit = { el, ref, antes: raw, snap: JSON.stringify(blocks) };
+  el.onblur = () => setTimeout(() => { if (edit && edit.el === el) { terminar(); show(); } }, 0);
+  el.focus();
+  const range = document.createRange(); let cr = null;
+  if (!todo && raw.trim() !== '…' && pt && document.caretRangeFromPoint) cr = document.caretRangeFromPoint(pt.x, pt.y);
+  if (cr && el.contains(cr.startContainer)) { range.setStart(cr.startContainer, cr.startOffset); range.collapse(true); }
+  else { range.selectNodeContents(el); if (!todo && raw.trim() !== '…') range.collapse(false); }
+  const g = getSelection(); g.removeAllRanges(); g.addRange(range);
+  ubicar();
 }
-const h = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props || {}); e.append(...kids.filter(k => k != null)); return e; };
-const tocado = () => { clearTimeout(edT); edT = setTimeout(() => { guardar(); show(); }, 140); };
-let focoMap = new Map(); const normed = new WeakSet();
-function pintarEd(foco, primero) {
-  const b = blocks[edIdx]; if (!b) return cerrarEd();
-  focoMap = new Map(); const body = $('edbody'); body.innerHTML = '';
-  const nombre = b.title != null ? 'título' : b.section != null ? 'título de sección' : b.heading != null ? 'subtítulo' : b.conn != null ? 'conector' : b.box ? 'recuadro' : b.grid ? 'tabla' : b.item != null ? 'punto' : 'renglón';
-  $('edtit').textContent = 'Escribir · ' + nombre;
-  body.append(edBlock(b));
-  const inp = (foco && focoMap.get(foco)) || (primero && body.querySelector('input'));
-  if (inp) { inp.focus(); if (primero && /^(…|Punto:|TITOLO|COLONNA \d+|A|B)$/.test(inp.value)) inp.select(); }
+function quitarBloque(ref) { const i = ref.blist ? ref.blist.indexOf(ref.b) : -1; if (i >= 0) { ref.blist.splice(i, 1); if (ref.blist === blocks) sel = []; } }
+function terminar(cancelar) {
+  if (!edit) return false; const { el, ref, antes, snap } = edit; edit = null; el.onblur = null;
+  const v = cancelar ? antes : el.textContent.replace(/\s+/g, ' ').trim(), vacio = !v || v === '…';
+  const o = ref.o, hijos = esNodo(ref) && ((o.c && o.c.length) || (o.d && o.d.length));
+  let cambiado = v !== antes;
+  if (esNodo(ref) && vacio && !hijos) { if (ref.list) { const i = ref.list.indexOf(o); if (i >= 0) ref.list.splice(i, 1); } else quitarBloque(ref); cambiado = true; }
+  else if (ref.k === 'j') { if (vacio) delete o.j; else o.j = v; }
+  else if (ref.kind === 'cell' || ref.kind === 'boxtitle') o[ref.k] = vacio ? '' : v;
+  else if (!esNodo(ref) && vacio) { quitarBloque(ref); cambiado = true; }
+  else o[ref.k] = vacio ? '…' : v;
+  if (cambiado) { pila.push(snap); if (pila.length > 40) pila.shift(); guardar(); }
+  return cambiado;
 }
-const estructura = (fn, foco) => { fn(); pintarEd(foco); guardar(); show(); };
-function campo(valor, set, ph) { const i = h('input', { value: valor || '', placeholder: ph || '' }); i.oninput = () => { set(i.value); tocado(); }; return i; }
-function edNode(n, lista, kind, depth) {
-  const frag = document.createDocumentFragment();
-  const inp = campo(n.t, v => { n.t = v; }, kind === 'root' ? 'Texto' : kind === 'c' ? 'a la derecha…' : 'en escalera…'); focoMap.set(n, inp);
-  const nuevoC = () => { const k = { t: '' }; estructura(() => { (n.c = n.c || []).push(k); }, k); };
-  const nuevoD = () => { const k = { t: '' }; estructura(() => { (n.d = n.d || []).push(k); }, k); };
-  const borrar = () => { const i = lista.indexOf(n), prev = lista[i - 1]; estructura(() => lista.splice(i, 1), prev || null); };
-  inp.onkeydown = e => {
-    if (e.key === 'Enter') { e.preventDefault(); if (lista) { const k = { t: '' }; estructura(() => lista.splice(lista.indexOf(n) + 1, 0, k), k); } else nuevoC(); }
-    else if (e.key === 'Backspace' && !inp.value && lista && !(n.c && n.c.length) && !(n.d && n.d.length)) { e.preventDefault(); borrar(); }
-  };
-  const row = h('div', { className: 'er' }, h('span', { className: 'k', textContent: kind === 'root' ? '●' : kind === 'c' ? '→' : '↘' }), inp,
-    h('button', { type: 'button', textContent: '→', title: 'Agregar a la derecha (con flecha)', onclick: nuevoC }),
-    h('button', { type: 'button', textContent: '↘', title: 'Agregar en escalera (debajo, hacia la derecha)', onclick: nuevoD }),
-    lista ? h('button', { type: 'button', textContent: '✕', title: 'Quitar este renglón', onclick: borrar }) : null);
-  row.style.marginLeft = depth * 22 + 'px'; frag.append(row);
-  for (const c of n.c || []) frag.append(edNode(c, n.c, 'c', depth + 1));
-  if (n.c && n.c.length >= 2) { const j = h('div', { className: 'er ej' }, h('span', { className: 'k', textContent: '}' }), campo(n.j, v => { if (v) n.j = v; else delete n.j; }, 'Frase que sigue para todos (dibuja la llave) · opcional')); j.style.marginLeft = (depth + 1) * 22 + 'px'; frag.append(j); }
-  for (const c of n.d || []) frag.append(edNode(c, n.d, 'd', depth + 1));
-  return frag;
+const cerrarEd = () => { if (edit) { terminar(); } };
+const estr = fn => { pila.push(JSON.stringify(blocks)); if (pila.length > 40) pila.shift(); fn(); guardar(); show(); };
+// agregar pedazos desde el texto en que se está escribiendo (o desde el punto seleccionado)
+function nodoActual() {
+  if (edit && esNodo(edit.ref)) { const ref = edit.ref; terminar(); return ref; }
+  terminar(); const b = sel.length === 1 ? blocks[sel[0]] : null; if (!b) return null;
+  const o = b.item != null ? b.item : b.tree; return o && typeof o === 'object' ? { o, k: 't', b, blist: blocks, kind: 'root' } : null;
 }
-function edBlock(b) {
-  const w = h('div', { className: 'eb' });
-  const k = ['title', 'section', 'heading', 'conn'].find(x => b[x] != null);
-  if (k) { const i = campo(b[k], v => { b[k] = v; }, 'Texto'); w.append(h('div', { className: 'er' }, i)); }
-  else if (b.item != null || b.tree != null) {
-    const key = b.item != null ? 'item' : 'tree'; if (!normed.has(b[key])) { b[key] = norm(b[key]); normed.add(b[key]); }
-    if (key === 'item') { const s2 = h('select', { ariaLabel: 'Viñeta' }); for (const [v, t] of [['dash', '-  guion'], ['bullet', '•  punto'], ['num', '1.  número'], ['tilde', '~  tilde'], ['square', '▪  cuadrado']]) s2.append(h('option', { value: v, textContent: t, selected: (b.mark || 'dash') === v })); s2.onchange = () => { b.mark = s2.value; tocado(); }; s2.style.flex = 'none'; s2.style.maxWidth = '150px'; w.append(h('div', { className: 'er' }, h('span', { className: 'elab', textContent: 'Viñeta' }), s2)); }
-    w.append(edNode(b[key], null, 'root', 0));
-  } else if (b.box) {
-    const cols = h('div', { className: 'ecols' });
-    b.box.forEach(c => {
-      c.blocks = c.blocks || [];
-      const col = h('div', { className: 'ecol' }, campo(c.title, v => { c.title = v; }, 'TÍTULO'));
-      c.blocks.forEach((ib, ii) => { const inner = edBlock(ib); inner.append(h('button', { type: 'button', className: 'em', textContent: 'Quitar esta parte', onclick: () => estructura(() => c.blocks.splice(ii, 1)) })); col.append(inner); });
-      col.append(h('div', { className: 'er' }, h('button', { type: 'button', className: 'em', textContent: '+ Renglón', onclick: () => { const nb = { tree: { t: '' } }; estructura(() => c.blocks.push(nb), nb.tree); } }), h('button', { type: 'button', className: 'em', textContent: '+ Punto', onclick: () => { const nb = { item: { t: '' }, mark: 'dash' }; estructura(() => c.blocks.push(nb), nb.item); } })));
-      cols.append(col);
-    });
-    w.append(cols, h('div', { className: 'er' }, h('button', { type: 'button', className: 'em', textContent: '+ Columna', onclick: () => estructura(() => b.box.push({ title: '', blocks: [{ tree: { t: '' } }] })) }), b.box.length > 1 ? h('button', { type: 'button', className: 'em', textContent: '− Columna', onclick: () => estructura(() => b.box.pop()) }) : null));
-  } else if (Array.isArray(b.grid)) {
-    const n = Math.max(1, ...b.grid.map(r => r.length)), t = h('table', { className: 'eg' });
-    b.grid.forEach(r => { const tr = h('tr'); for (let ci = 0; ci < n; ci++) { const c = r[ci]; tr.append(h('td', null, c && typeof c === 'object' ? (() => { const d = h('div', { className: 'eb' }); (c.blocks || []).forEach(ib => d.append(edBlock(ib))); return d; })() : campo(c, v => { r[ci] = v; }, ''))); } t.append(tr); });
-    w.append(t, h('div', { className: 'er' },
-      h('button', { type: 'button', className: 'em', textContent: '+ Fila', onclick: () => estructura(() => b.grid.push(Array.from({ length: n }, () => ''))) }),
-      h('button', { type: 'button', className: 'em', textContent: '+ Columna', onclick: () => estructura(() => b.grid.forEach(r => { while (r.length < n) r.push(''); r.push(''); })) }),
-      b.grid.length > 1 ? h('button', { type: 'button', className: 'em', textContent: '− Fila', onclick: () => estructura(() => b.grid.pop()) }) : null,
-      n > 1 ? h('button', { type: 'button', className: 'em', textContent: '− Columna', onclick: () => estructura(() => b.grid.forEach(r => { r.length = Math.min(r.length, n - 1); })) }) : null));
-  } else w.append(h('span', { className: 'elab', textContent: 'Línea vacía: no tiene texto.' }));
-  return w;
+const vivo = ref => (ref.list ? ref.list.includes(ref.o) : ref.blist && ref.blist.includes(ref.b));
+function agregarHijo(clave) { const ref = nodoActual(); if (!ref) return show(); if (!vivo(ref)) return show(); const nuevo = { t: '…' }; estr(() => { (ref.o[clave] = ref.o[clave] || []).push(nuevo); }); empezarObj(nuevo, 't', null, true); }
+function agregarHermano() {
+  const ref = nodoActual(); if (!ref || !vivo(ref)) return show(); const nuevo = { t: '…' };
+  estr(() => { if (ref.list) ref.list.splice(ref.list.indexOf(ref.o) + 1, 0, nuevo); else { const i = ref.blist.indexOf(ref.b); ref.blist.splice(i + 1, 0, { tree: nuevo }); if (ref.blist === blocks) { sel = [i + 1]; ancla = i + 1; } } });
+  empezarObj(nuevo, 't', null, true);
 }
-$('escribir').onclick = () => { if (sel.length === 1) abrirEd(sel[0]); };
-$('edok').onclick = () => { cerrarEd(); show(); };
-$('addtxt').onclick = e => { const k = e.target.dataset.k; if (!k) return; insertar(k === 'item' ? { item: { t: '' }, mark: 'dash' } : k === 'tree' ? { tree: { t: '' } } : k === 'section' ? { section: 'TITOLO:' } : { conn: 'quindi' }); };
+function otraCelda(ref, dr, dc) { const g = ref.b.grid, ri = g.indexOf(ref.o); let r = ri + dr, c = ref.k + dc; const n = Math.max(...g.map(x => x.length)); if (c >= n) { c = 0; r++; } if (c < 0) { c = n - 1; r--; } terminar(); show(); if (g[r]) empezarObj(g[r], c, null, true); }
+$('out').addEventListener('keydown', e => {
+  if (!edit) return; const ref = edit.ref;
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); terminar(true); show(); }
+  else if (e.key === 'Enter') { e.preventDefault(); if (ref.kind === 'cell') otraCelda(ref, 1, 0); else if (!esNodo(ref)) { terminar(); show(); } else if (e.ctrlKey || e.metaKey || e.altKey) agregarHijo('d'); else agregarHermano(); }
+  else if (e.key === 'Tab') { e.preventDefault(); if (ref.kind === 'cell') otraCelda(ref, 0, e.shiftKey ? -1 : 1); else if (esNodo(ref)) agregarHijo('c'); else { terminar(); show(); } }
+});
+$('addc').onclick = () => agregarHijo('c');
+$('addd').onclick = () => agregarHijo('d');
+// tabla y recuadro: filas y columnas
+const tabla = fn => { cerrarEd(); const b = sel.length === 1 && blocks[sel[0]]; if (b) estr(() => fn(b)); };
+const ancho = g => Math.max(1, ...g.map(r => r.length));
+$('gf').onclick = () => tabla(b => b.grid.push(Array.from({ length: ancho(b.grid) }, () => '')));
+$('gc2').onclick = () => tabla(b => { const n = ancho(b.grid); b.grid.forEach((r, ri) => { while (r.length < n) r.push(''); r.push(ri === 0 && b.header !== false ? 'COLONNA ' + (n + 1) : ''); }); });
+$('gfm').onclick = () => tabla(b => { if (b.grid.length > 1) b.grid.pop(); });
+$('gcm').onclick = () => tabla(b => { const n = ancho(b.grid); if (n > 1) b.grid.forEach(r => { r.length = Math.min(r.length, n - 1); }); });
+$('bc').onclick = () => tabla(b => b.box.push({ title: 'TITOLO', blocks: [{ tree: { t: '…' } }] }));
+$('bcm').onclick = () => tabla(b => { if (b.box.length > 1) b.box.pop(); });
+$('addtxt').onclick = e => { const k = e.target.dataset.k; if (!k) return; insertar(k === 'item' ? { item: { t: '…' }, mark: 'dash' } : k === 'tree' ? { tree: { t: '…' } } : k === 'section' ? { section: 'TITOLO:' } : { conn: 'quindi' }); };
 
 // ---- chat para pedir cambios
 function burbuja(de, texto) { const p = document.createElement('p'); p.className = de; p.textContent = texto; $('msgs').append(p); $('msgs').scrollTop = 1e9; return p; }
@@ -583,7 +582,7 @@ $('chatf').onsubmit = async e => {
   busy = true; ready(); show(); $('pedido').value = ''; burbuja('v', pedido); const espera = burbuja('c', '…');
   try {
     const res = await sample({ tipo: 'editar', pedido, materia: $('materia').value, seleccion: sel.map(i => i + 1), historial: charla, material,
-      lineas: blocks.map((b, k) => `${k + 1}: ${JSON.stringify(b)}`).join('\n') }, {});
+      lineas: compacto().map((b, k) => `${k + 1}: ${JSON.stringify(b)}`).join('\n') }, {});
     const ops = parseLines(res.text), msg = (ops.find(o => o.msg) || {}).msg, r = aplicar(ops.filter(o => o.op));
     if (r.n) { pila.push(JSON.stringify(blocks)); blocks = r.blocks; sel = []; varios = false; guardar(); }
     espera.textContent = msg || (r.n ? 'Listo.' : 'No pude aplicar ese cambio. ¿Podés decirlo de otra forma?');

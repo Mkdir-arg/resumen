@@ -58,26 +58,28 @@
   function node(n) {
     if (typeof n === 'string') return { t: n, c: [], d: [] };
     if (Array.isArray(n)) return { t: '', c: n, d: [] };
-    return { t: n.t || n.text || '', c: n.c || n.children || [], d: n.d || n.down || [], j: n.j || null };
+    return { t: n.t || n.text || '', c: n.c || n.children || [], d: n.d || n.down || [], j: n.j || null, src: n.__ref ? null : n, ref: n.__ref || null };
   }
 
   // c = hijos a la derecha (el primero en la misma línea, el resto apilados debajo del primero)
   // d = continuación en escalera: debajo, arrancando donde termina el texto de arriba
   // marcas a mano (medidas en sus hojas impresas): y en "renglones" (0 = arriba del renglón r0)
   const MID = 0.55;
-  function place(raw, x, r, rows, maxX, marks) {
+  // par: de dónde cuelga el nodo (para poder editarlo desde la hoja)
+  function place(raw, x, r, rows, maxX, marks, par) {
     marks = marks || [];
     const n = node(raw);
+    const ref = n.ref || (n.src ? Object.assign({ o: n.src, k: 't' }, par || {}) : null);
     const runs = parseInline(n.t.trim());
     if (!runs.length) {
       const kids = n.c.concat(n.d);
-      let nr = r; kids.forEach((ch, i) => { nr = place(ch, x, i === 0 ? r : nr, rows, maxX, marks); });
+      let nr = r; kids.forEach((ch, i) => { nr = place(ch, x, i === 0 ? r : nr, rows, maxX, marks, par); });
       return kids.length ? nr : r + 1;
     }
     const minW = Math.min(140, maxX * 0.45);
     if (maxX - x < minW) x = Math.max(0, maxX - minW);
     const parts = wrapRuns(runs, maxX - x);
-    parts.forEach((p, i) => { (rows[r + i] = rows[r + i] || []).push({ x, runs: p }); });
+    parts.forEach((p, i) => { (rows[r + i] = rows[r + i] || []).push({ x, runs: p, ref }); });
     const lastR = r + parts.length - 1;
     const endX = x + width(parts[parts.length - 1]);
     let nr = lastR + 1;
@@ -88,7 +90,7 @@
       if (room < Math.min(220, maxX * 0.3) || room < minW || (cx + need > maxX && room < 0.55 * need)) { cx = Math.max(0, Math.min(x + STEP * 2, maxX - minW)); cr = lastR + 1; }
       nr = cr;
       const starts = [];
-      n.c.forEach((ch, i) => { const r0 = i === 0 ? cr : nr; starts.push(r0); nr = place(ch, cx, r0, rows, maxX, marks); });
+      n.c.forEach((ch, i) => { const r0 = i === 0 ? cr : nr; starts.push(r0); nr = place(ch, cx, r0, rows, maxX, marks, { list: n.src && n.src.c, kind: 'c' }); });
       const k = starts.length, rA = starts[0], rZ = starts[k - 1];
       if (cr === lastR && k >= 2) {
         // horquilla ⌐ (2-3 hijos) o abanico de curvas (4+)
@@ -114,7 +116,7 @@
         let maxEnd = 0;
         for (let q = rA; q <= rZ; q++) for (const sg of rows[q] || []) if (sg.x >= cx - 1) maxEnd = Math.max(maxEnd, sg.x + width(sg.runs));
         const jx = Math.min(maxEnd + 14, maxX - 120);
-        place(n.j, jx, rZ, rows, maxX, marks);
+        place({ t: String(typeof n.j === 'object' ? n.j.t || '' : n.j), __ref: n.src ? { o: n.src, k: 'j', kind: 'j' } : null }, jx, rZ, rows, maxX, marks);
         const a = maxEnd + 1.5, w = 6, m = a + w / 2, top = rA + 0.12, bot = rZ + 0.95, mid = (top + bot) / 2;
         marks.push({ r0: rA, path: [['M', a, top], ['C', m, top, m, top, m, top + 0.25], ['L', m, mid - 0.2], ['C', m, mid, m, mid, a + w, mid],
           ['M', a + w, mid], ['C', m, mid, m, mid, m, mid + 0.2], ['L', m, bot - 0.25], ['C', m, bot, m, bot, a, bot]] });
@@ -125,11 +127,12 @@
       let dx = endX + DOWN();
       const need = Math.max(...n.d.map(ch => width(parseInline(node(ch).t.trim()))));
       if (dx + Math.min(need, 260) > maxX) dx = Math.max(0, maxX - Math.min(need, 260));
-      n.d.forEach(ch => { nr = place(ch, dx, nr, rows, maxX, marks); });
+      n.d.forEach(ch => { nr = place(ch, dx, nr, rows, maxX, marks, { list: n.src && n.src.d, kind: 'd' }); });
     }
     return nr;
   }
 
+  const refd = (runs, ref) => runs.map(r => Object.assign({}, r, { ref }));
   function layout(blocks, W, scale, reg, top) {
     const ctx = { itemX: 36 * scale, lines: [], lastLine: null, pendingConn: null };
     const lv = v => v * scale;
@@ -178,33 +181,33 @@
       if (b.title != null) {
         numId = null; ctx.pendingConn = null;
         const center = b.center != null ? b.center : P.titleCenter;
-        ctx.lines.push({ type: 'p', left: 0, align: center ? 'center' : null, runs: styled(parseInline(b.title), true, true) });
+        ctx.lines.push({ type: 'p', left: 0, align: center ? 'center' : null, runs: refd(styled(parseInline(b.title), true, true), { o: b, k: 'title', b, blist: blocks }) });
         ctx.lines.push({ type: 'p', left: 0, runs: [] });
       } else if (b.section != null) {
         numId = null; ctx.itemX = MARK.section.text; ctx.pendingConn = null;
-        ctx.lines.push({ type: 'p', left: sh(ctx.itemX), mark: { abs: b.mark === 'dash' ? 'dash' : b.mark === 'tilde' ? 'tilde' : 'section' }, runs: styled(parseInline(b.section), true, true) });
+        ctx.lines.push({ type: 'p', left: sh(ctx.itemX), mark: { abs: b.mark === 'dash' ? 'dash' : b.mark === 'tilde' ? 'tilde' : 'section' }, runs: refd(styled(parseInline(b.section), true, true), { o: b, k: 'section', b, blist: blocks }) });
       } else if (b.heading != null) {
         const x = ctx.itemX + lv(18) * (b.indent != null ? b.indent : 1);
-        ctx.lines.push({ type: 'p', left: sh(x), runs: styled(parseInline(b.heading), b.b !== false, b.u !== false) });
+        ctx.lines.push({ type: 'p', left: sh(x), runs: refd(styled(parseInline(b.heading), b.b !== false, b.u !== false), { o: b, k: 'heading', b, blist: blocks }) });
       } else if (b.item != null) {
         const mk = MARK[b.mark] || MARK.dash;
         const mark = { abs: mk.abs };
         if (mk.abs === 'num') { if (numId == null) numId = reg.newNum(); mark.numId = numId; }
         ctx.itemX = mk.text; ctx.pendingConn = null;
-        const rows = [], marks = []; place(b.item, sh(mk.text), 0, rows, W, marks);
+        const rows = [], marks = []; place(b.item, sh(mk.text), 0, rows, W, marks, { b, blist: blocks, kind: 'root' });
         pushRows(rows, sh(mk.text), mark, marks);
       } else if (b.tree != null || b.text != null) {
         const raw = b.tree != null ? b.tree : b.text;
         let x = ctx.itemX + lv(18) + STEP * (b.indent || 0);
         x = afterConn(Math.min(x, W - 160), raw, b.indent != null);
-        const rows = [], marks = []; place(raw, sh(x), 0, rows, W, marks);
+        const rows = [], marks = []; place(raw, sh(x), 0, rows, W, marks, { b, blist: blocks, kind: 'root' });
         pushRows(rows, ctx.itemX, null, marks);
       } else if (b.conn != null) {
         const runs = parseInline(b.conn); const w = width(runs);
         // medido en 559 conectores: van en una columna casi fija, apenas a la derecha del centro de la hoja (x≈414 de 770)
         const cx = Math.max(w / 2, Math.min(W - w / 2, Math.max(ctx.itemX + w / 2, W * 0.538) + dx));
         const ax = cx - w / 2 - 5;
-        pushRows([[{ x: cx - w / 2, runs }]], ctx.itemX, null, b.arrow === false ? [] : [{ r0: 0, arrow: true, path: [['M', ax, -0.3], ['L', ax, 0.85]] }]);
+        pushRows([[{ x: cx - w / 2, runs, ref: { o: b, k: 'conn', b, blist: blocks } }]], ctx.itemX, null, b.arrow === false ? [] : [{ r0: 0, arrow: true, path: [['M', ax, -0.3], ['L', ax, 0.85]] }]);
         ctx.pendingConn = cx;
       } else if (b.gap != null) {
         for (let i = 0; i < (b.gap || 1); i++) ctx.lines.push({ type: 'p', left: ctx.itemX, runs: [] });
@@ -219,8 +222,10 @@
           const t = String(c == null ? '' : c).trim(); if (!t) return [];
           return wrapRuns(styled(parseInline(t), !!head, false), inner).map(r => ({ type: 'p', left: 0, align: head ? 'center' : null, runs: r }));
         };
-        const rows = rowsIn.map((r, ri) => Array.from({ length: n }, (_, ci) => cellLines(r[ci], ri === 0 && b.header !== false)));
-        ctx.lines.push({ type: 'tbl', ind, colW, n, header: null, rows });
+        const cref = (r, ci) => (r[ci] && typeof r[ci] === 'object' ? null : { o: r, k: ci, kind: 'cell', b, blist: blocks });
+        const crefs = rowsIn.map(r => Array.from({ length: n }, (_, ci) => cref(r, ci)));
+        const rows = rowsIn.map((r, ri) => Array.from({ length: n }, (_, ci) => { const ls = cellLines(r[ci], ri === 0 && b.header !== false), rf = crefs[ri][ci]; if (rf) ls.forEach(l => { l.runs = refd(l.runs, rf); }); return ls; }));
+        ctx.lines.push({ type: 'tbl', ind, colW, n, header: null, rows, cellRefs: crefs });
         ctx.lines.push({ type: 'p', left: ctx.itemX, runs: [] });
       } else if (b.box != null) {
         ctx.pendingConn = null;
@@ -230,7 +235,7 @@
         const ind = Math.max(0, Math.min(W * 0.6, (b.full ? 0 : Math.min(ctx.itemX, lv(36))) + dx));
         const colW = (W - ind) / cols.length, inner = colW - 18;
         const cells = cols.map(c => layout(c.blocks || [], inner, Math.min(scale, cols.length > 1 ? 0.5 : 0.75), reg));
-        ctx.lines.push({ type: 'tbl', ind, colW, n: cols.length, header: cols.some(c => c.title) ? cols.map(c => c.title || '') : null, rows: [cells] });
+        ctx.lines.push({ type: 'tbl', ind, colW, n: cols.length, header: cols.some(c => c.title) ? cols.map(c => c.title || '') : null, headRefs: cols.map(c => ({ o: c, k: 'title', kind: 'boxtitle', b, blist: blocks })), rows: [cells] });
         ctx.lines.push({ type: 'p', left: ctx.itemX, runs: [] });
         numId = null;
       }
@@ -248,7 +253,7 @@
         n = out.length ? Math.max(1, n) : Math.max(0, n);
         if (n) { out.push({ t: ' '.repeat(n) }); cur += n * sp; }
       }
-      for (const r of s.runs) out.push(r);
+      for (const r of s.runs) out.push(s.ref ? Object.assign({}, r, { ref: s.ref }) : r);
       cur += width(s.runs);
     }
     return out;
@@ -354,7 +359,9 @@
     const lines = layout(blocks, contentW() - 10, 1, reg, true);
     const counters = {};
     const runH = r => r.t.split(ARROW).map(esc).join('<span class="ar">➔</span>');
-    const runsH = runs => (runs || []).map(r => (r.b || r.u || r.i) ? `<span style="${r.b ? 'font-weight:700;' : ''}${r.i ? 'font-style:italic;' : ''}${r.u ? 'text-decoration:underline;' : ''}">${runH(r)}</span>` : runH(r)).join('');
+    const refs = [], rid = ref => { let k = refs.indexOf(ref); if (k < 0) k = refs.push(ref) - 1; return k; };
+    const oneRun = r => (r.b || r.u || r.i) ? `<span style="${r.b ? 'font-weight:700;' : ''}${r.i ? 'font-style:italic;' : ''}${r.u ? 'text-decoration:underline;' : ''}">${runH(r)}</span>` : runH(r);
+    const runsH = runs => { let out = '', open = null; for (const r of runs || []) { const rf = r.ref || null; if (rf !== open) { if (open) out += '</span>'; if (rf) out += `<span class="fx" data-r="${rid(rf)}">`; open = rf; } out += oneRun(r); } return out + (open ? '</span>' : ''); };
     const markH = m => {
       if (!m) return '';
       if (m.abs === 'num') { counters[m.numId] = (counters[m.numId] || 0) + 1; return `<i class="mk">${counters[m.numId]}.</i>`; }
@@ -363,12 +370,12 @@
     const bi = l => (l.bi != null && l.bi >= 0 ? ` data-bi="${l.bi}"` : '');
     const render = ls => ls.map(l => {
       if (l.type === 'tbl') {
-        const head = l.header ? `<tr>${l.header.map(h => `<th>${runsH(parseInline(h))}</th>`).join('')}</tr>` : '';
-        return `<table class="bx"${bi(l)} style="margin-left:${l.ind}pt;width:${l.colW * l.n}pt">${head}${l.rows.map(r => `<tr>${r.map(c => `<td style="width:${l.colW}pt">${render(c) || '&#8203;'}</td>`).join('')}</tr>`).join('')}</table>`;
+        const head = l.header ? `<tr>${l.header.map((h, hi) => `<th data-r="${rid(l.headRefs[hi])}">${runsH(refd(parseInline(h), l.headRefs[hi]))}</th>`).join('')}</tr>` : '';
+        return `<table class="bx"${bi(l)} style="margin-left:${l.ind}pt;width:${l.colW * l.n}pt">${head}${l.rows.map((r, ri) => `<tr>${r.map((c, ci) => { const rf = l.cellRefs && l.cellRefs[ri] && l.cellRefs[ri][ci]; return `<td style="width:${l.colW}pt"${rf ? ` data-r="${rid(rf)}"` : ''}>${render(c) || '&#8203;'}</td>`; }).join('')}</tr>`).join('')}</table>`;
       }
       return `<div class="ln"${bi(l)} style="padding-left:${l.left}pt${l.align === 'center' ? ';text-align:center' : ''}">${markH(l.mark)}${DRAW && l.marks ? l.marks.map(svgMark).join('') : ''}${runsH(l.runs) || '&#8203;'}</div>`;
     }).join('');
-    return { html: render(lines), font: P.css, pt: P.pt, lh: P.lh / P.pt, gutter: P.gutter / 20 };
+    return { html: render(lines), refs, font: P.css, pt: P.pt, lh: P.lh / P.pt, gutter: P.gutter / 20 };
   }
 
   // posiciones de cada fragmento (para comparar con sus Word y medir estilo)
