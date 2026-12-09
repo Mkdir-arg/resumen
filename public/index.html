@@ -97,7 +97,7 @@ details .in{display:grid;gap:10px;padding-top:6px}
       <div class="status" id="status" role="status"></div>
       <details class="estilo" id="estilo" hidden></details>
     </div>
-    <p class="note">Versión 0.8 · las imágenes del libro todavía no se copian al resumen.</p>
+    <p class="note">Versión 0.9 · las imágenes del libro todavía no se copian al resumen.</p>
   </section>
 
   <style>
@@ -146,6 +146,22 @@ details .in{display:grid;gap:10px;padding-top:6px}
   .desk:not(.vacia){padding-bottom:calc(var(--chat-h,150px) + 24px)}
   .chat .cerrar{position:absolute;top:6px;right:8px;border:0;background:none;color:var(--mute);cursor:pointer;min-width:32px;min-height:32px;border-radius:8px;font-size:13px}
   .chat.mini .chips,.chat.mini .msgs,.chat.mini .sobre{display:none}
+  .chat.escribe>:not(.ed){display:none}
+  .ed{display:grid;gap:8px}
+  .edh{display:flex;align-items:center;gap:8px}.edh .sp{flex:1}.edh .ib{min-height:36px;background:var(--pen);border-color:var(--pen);color:var(--pen-ink)}
+  .edb{max-height:38vh;overflow:auto;display:grid;gap:8px;padding:2px}
+  .edn{margin:0;font-size:12.5px;color:var(--mute)}
+  .eb{display:grid;gap:6px}
+  .er{display:flex;gap:4px;align-items:center}
+  .er .k{flex:none;width:22px;text-align:center;color:var(--pen);font-weight:700}
+  .er input,.eb input,.eb select,.eg input{flex:1;min-height:38px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:16px;background:transparent;color:var(--ink)}
+  .er input:focus,.eb input:focus,.eg input:focus{outline:2px solid var(--pen);outline-offset:-1px}
+  .er button,.em{flex:none;min-width:36px;min-height:36px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer;font-weight:700;color:var(--mute)}
+  .er button:hover,.em:hover{border-color:var(--pen);color:var(--pen)}.em{padding:0 10px;font-weight:600;font-size:14px}
+  .ej .k{color:var(--mute)}
+  .ecols{display:flex;gap:10px;flex-wrap:wrap}.ecol{flex:1 1 240px;display:grid;gap:6px;align-content:start;border:1px solid var(--line);border-radius:10px;padding:8px}
+  .eg{border-collapse:separate;border-spacing:4px;width:100%}.eg input{width:100%}.eg tr:first-child input{font-weight:700}
+  .elab{font-size:13px;color:var(--mute)}
   .vacia .chat,.vacia .hbar{display:none}
   .msgs{display:grid;gap:6px;max-height:150px;margin-right:34px;overflow-y:auto}.msgs:empty{display:none}
   .msgs p{margin:0;padding:7px 12px;border-radius:12px;max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
@@ -166,6 +182,7 @@ details .in{display:grid;gap:10px;padding-top:6px}
       <span class="sp"></span>
       <button class="ib pri" id="dl" disabled><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10M6 9l4 4 4-4M4 16h12"/></svg>Descargar Word</button>
       <div class="menu" id="addmenu" hidden>
+        <div><h3>Texto</h3><div class="opts" id="addtxt"><button class="opt" data-k="item">Punto</button><button class="opt" data-k="tree">Renglón</button><button class="opt" data-k="section">Título de sección</button><button class="opt" data-k="conn">Conector</button></div></div>
         <div><h3>Tabla</h3><div class="gp" id="gridpick"></div><div class="glab" id="gridlab">Elegí el tamaño</div></div>
         <div><h3>Punto con flechas</h3><div class="fans" id="fans"><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button><button data-n="5">5</button><button data-n="6">6</button><button data-n="8">8</button></div></div>
         <div><h3>Recuadro</h3><div class="opts"><button class="opt" id="addbox1">Con título</button><button class="opt" id="addbox2">Comparación A | B</button></div></div>
@@ -174,7 +191,7 @@ details .in{display:grid;gap:10px;padding-top:6px}
     </div>
     <div class="stage" id="stage">
       <div class="pop" id="pop" role="toolbar" aria-label="Acciones sobre lo seleccionado" hidden>
-        <button id="izq" title="Correr a la izquierda (Alt + ←)" aria-label="Correr a la izquierda"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10H4M9 5l-5 5 5 5"/></svg></button><button id="der" title="Correr a la derecha (Alt + →)" aria-label="Correr a la derecha"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></button><i class="sp"></i><button id="up" title="Subir (Alt + ↑)" aria-label="Subir"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 16V4M5 9l5-5 5 5"/></svg></button><button id="down" title="Bajar (Alt + ↓)" aria-label="Bajar"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v12M5 11l5 5 5-5"/></svg></button><i class="sp"></i><button id="dup"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="9" height="9" rx="2"/><path d="M4 13V5a1 1 0 0 1 1-1h8"/></svg><span>Duplicar</span></button><button id="del" class="rojo"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10"/></svg><span>Eliminar</span></button><i class="sp"></i><button id="varios" aria-pressed="false" title="Seguir tocando para sumar más partes (o Mayús + clic para un tramo)"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h3M4 10h3M4 15h3M10 5h6M10 10h6M10 15h6"/></svg><span>Elegir varias</span></button>
+        <button id="escribir" title="Escribir o corregir el texto (doble clic)"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16l1-4 8.5-8.5a1.4 1.4 0 0 1 2 0l1 1a1.4 1.4 0 0 1 0 2L8 15z"/><path d="M12 5l3 3"/></svg><span>Escribir</span></button><i class="sp"></i><button id="izq" title="Correr a la izquierda (Alt + ←)" aria-label="Correr a la izquierda"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10H4M9 5l-5 5 5 5"/></svg></button><button id="der" title="Correr a la derecha (Alt + →)" aria-label="Correr a la derecha"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></button><i class="sp"></i><button id="up" title="Subir (Alt + ↑)" aria-label="Subir"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 16V4M5 9l5-5 5 5"/></svg></button><button id="down" title="Bajar (Alt + ↓)" aria-label="Bajar"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v12M5 11l5 5 5-5"/></svg></button><i class="sp"></i><button id="dup"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="9" height="9" rx="2"/><path d="M4 13V5a1 1 0 0 1 1-1h8"/></svg><span>Duplicar</span></button><button id="del" class="rojo"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10"/></svg><span>Eliminar</span></button><i class="sp"></i><button id="varios" aria-pressed="false" title="Seguir tocando para sumar más partes (o Mayús + clic para un tramo)"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h3M4 10h3M4 15h3M10 5h6M10 10h6M10 15h6"/></svg><span>Elegir varias</span></button>
       </div>
       <div class="scale" id="scale"><div class="sheet" id="sheet">
         <div class="empty" id="empty">
@@ -190,6 +207,11 @@ details .in{display:grid;gap:10px;padding-top:6px}
       <p class="sobre" id="sobre" hidden></p>
       <div class="chips" id="chips">
         <button data-t="Hacé una tabla con ">Hacé una tabla con…</button><button data-t="Pasá esto a un recuadro de comparación">Pasalo a un recuadro</button><button data-t="Hacé esto más corto">Más corto</button><button data-t="Agregá lo que falta sobre ">Agregá lo que falta sobre…</button><button data-t="Mové esto debajo de ">Mové esto debajo de…</button>
+      </div>
+      <div class="ed" id="ed" hidden>
+        <div class="edh"><b id="edtit">Escribir</b><span class="sp"></span><button class="ib" id="edok" type="button">Listo</button></div>
+        <div class="edb" id="edbody"></div>
+        <p class="edn">Enter: otro renglón igual · <b>→</b> agrega a la derecha · <b>↘</b> agrega en escalera · **negrita** · __subrayado__</p>
       </div>
       <form id="chatf"><textarea id="pedido" rows="1" aria-label="Pedido para Claude" placeholder="Pedile un cambio a Claude: tocá una o varias partes de la hoja y escribí qué querés…"></textarea><button class="btn" id="enviar" disabled aria-label="Enviar"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l14-6-5 14-3-6z"/></svg></button></form>
     </div>
@@ -385,6 +407,8 @@ function show() {
   $('donde').textContent = on ? 'Se agrega debajo de lo seleccionado' : 'Se agrega al final de la hoja';
   $('sobre').textContent = !on ? '' : sel.length > 1 ? `Sobre: ${sel.length} partes seleccionadas` : 'Sobre: ' + etiqueta(blocks[sel[0]]);
   $('sobre').hidden = !on;
+  $('escribir').disabled = !has || sel.length !== 1;
+  if (edIdx >= 0 && (busy || sel.length !== 1 || sel[0] !== edIdx)) { if (!busy && sel.length === 1) abrirEd(sel[0]); else cerrarEd(); }
   fit(); showEstilo(); ubicar();
 }
 function ubicar() {
@@ -404,9 +428,12 @@ function etiqueta(b) {
   return String(t).replace(/\*\*|__/g, '').slice(0, 40);
 }
 function guardar() { try { localStorage.setItem('rv-last', JSON.stringify(blocks)); } catch (e) { } }
-function cambio(fn) { pila.push(JSON.stringify(blocks)); if (pila.length > 40) pila.shift(); fn(); guardar(); show(); }
+function cambio(fn) { commitEd(); pila.push(JSON.stringify(blocks)); if (pila.length > 40) pila.shift(); fn(); if (edIdx >= 0) edSnap = canon(); guardar(); show(); }
+let ultimo = { i: -1, t: 0 };
 $('out').onclick = e => {
   e.stopPropagation(); cerrarMenu(); const el = e.target.closest('[data-bi]'); if (!el || busy) return; const i = +el.dataset.bi;
+  const ahora = Date.now(), doble = ultimo.i === i && ahora - ultimo.t < 400; ultimo = { i, t: ahora };
+  if (doble && !e.shiftKey && !e.ctrlKey && !e.metaKey && !varios) { sel = [i]; ancla = i; show(); abrirEd(i); return; }   // doble clic: escribir
   if (e.shiftKey && ancla >= 0) { const a = Math.min(ancla, i), b = Math.max(ancla, i); sel = Array.from({ length: b - a + 1 }, (_, k) => a + k); }
   else if (varios || e.ctrlKey || e.metaKey) { sel = sel.includes(i) ? sel.filter(x => x !== i) : sel.concat(i); ancla = i; }
   else { sel = sel.length === 1 && sel[0] === i ? [] : [i]; ancla = i; }
@@ -427,9 +454,9 @@ $('izq').onclick = () => correr(-1);
 $('der').onclick = () => correr(1);
 $('dup').onclick = () => cambio(() => { const last = sel[sel.length - 1], copia = sel.map(i => JSON.parse(JSON.stringify(blocks[i]))); blocks.splice(last + 1, 0, ...copia); sel = copia.map((_, k) => last + 1 + k); });
 $('del').onclick = () => cambio(() => { for (const i of [...sel].reverse()) blocks.splice(i, 1); sel = []; varios = false; });
-$('undo').onclick = () => { if (!pila.length) return; blocks = JSON.parse(pila.pop()); sel = []; guardar(); show(); };
+$('undo').onclick = () => { cerrarEd(); if (!pila.length) return; blocks = JSON.parse(pila.pop()); sel = []; guardar(); show(); };
 const at = () => (sel.length ? sel[sel.length - 1] + 1 : blocks.length);
-const insertar = b => { cerrarMenu(); cambio(() => { const i = at(); blocks.splice(i, 0, b); sel = [i]; ancla = i; varios = false; }); const el = $('out').querySelector('.sel'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+const insertar = b => { cerrarMenu(); cambio(() => { const i = at(); blocks.splice(i, 0, b); sel = [i]; ancla = i; varios = false; }); abrirEd(sel[0]); const el = $('out').querySelector('.sel'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
 // menú Agregar
 const cerrarMenu = () => { $('addmenu').hidden = true; $('addbtn').setAttribute('aria-expanded', 'false'); };
 $('addbtn').onclick = e => { e.stopPropagation(); const m = $('addmenu'); m.hidden = !m.hidden; $('addbtn').setAttribute('aria-expanded', String(!m.hidden)); };
@@ -452,6 +479,90 @@ $('pedido').onfocus = () => { $('chat').classList.remove('mini'); $('mini').text
 new ResizeObserver(() => document.documentElement.style.setProperty('--chat-h', $('chat').offsetHeight + 'px')).observe($('chat'));
 $('chips').onclick = e => { const t = e.target.dataset.t; if (!t) return; $('pedido').value = t; $('pedido').focus(); $('pedido').setSelectionRange(t.length, t.length); };
 
+// ---- escribir a mano sobre una parte
+let edIdx = -1, edSnap = null, edT = 0;
+const norm = n => typeof n === 'string' ? { t: n } : Array.isArray(n) ? { t: '', c: n.map(norm) } : Object.assign({ t: n.t || n.text || '' }, n.c ? { c: n.c.map(norm) } : {}, n.d ? { d: n.d.map(norm) } : {}, n.j ? { j: String(typeof n.j === 'object' ? n.j.t || '' : n.j) } : {});
+const simp = n => { n = norm(n); const o = { t: n.t }; if (n.c && n.c.length) o.c = n.c.map(simp); if (n.d && n.d.length) o.d = n.d.map(simp); if (n.j && n.j.trim()) o.j = n.j; return Object.keys(o).length === 1 ? o.t : o; };
+const limpiar = bs => { for (const b of bs || []) { if (b.item != null) b.item = simp(b.item); if (b.tree != null) b.tree = simp(b.tree); if (b.box) b.box.forEach(c => limpiar(c.blocks)); if (Array.isArray(b.grid)) b.grid.forEach(r => r.forEach(c => c && typeof c === 'object' && limpiar(c.blocks))); } return bs; };
+const canon = () => JSON.stringify(limpiar(JSON.parse(JSON.stringify(blocks))));
+function commitEd() { if (edIdx < 0) return; const cur = canon(); if (cur !== edSnap) { pila.push(edSnap); if (pila.length > 40) pila.shift(); edSnap = cur; } }
+function abrirEd(i) {
+  if (busy || !blocks[i]) return; if (edIdx >= 0) commitEd();
+  edIdx = i; edSnap = canon(); $('chat').classList.add('escribe'); $('chat').classList.remove('mini'); $('ed').hidden = false; pintarEd(null, true);
+}
+function cerrarEd() {
+  if (edIdx < 0) return; clearTimeout(edT);
+  const b = blocks[edIdx], textos = []; const junta = n => { n = norm(n); textos.push(n.t, n.j || ''); (n.c || []).forEach(junta); (n.d || []).forEach(junta); };
+  if (b && (b.item != null || b.tree != null)) { junta(b.item != null ? b.item : b.tree); if (!textos.join('').trim()) { blocks.splice(edIdx, 1); sel = []; } }   // un punto que quedó sin texto no se guarda
+  commitEd(); limpiar(blocks); edIdx = -1; $('chat').classList.remove('escribe'); $('ed').hidden = true; guardar();
+}
+const h = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props || {}); e.append(...kids.filter(k => k != null)); return e; };
+const tocado = () => { clearTimeout(edT); edT = setTimeout(() => { guardar(); show(); }, 140); };
+let focoMap = new Map(); const normed = new WeakSet();
+function pintarEd(foco, primero) {
+  const b = blocks[edIdx]; if (!b) return cerrarEd();
+  focoMap = new Map(); const body = $('edbody'); body.innerHTML = '';
+  const nombre = b.title != null ? 'título' : b.section != null ? 'título de sección' : b.heading != null ? 'subtítulo' : b.conn != null ? 'conector' : b.box ? 'recuadro' : b.grid ? 'tabla' : b.item != null ? 'punto' : 'renglón';
+  $('edtit').textContent = 'Escribir · ' + nombre;
+  body.append(edBlock(b));
+  const inp = (foco && focoMap.get(foco)) || (primero && body.querySelector('input'));
+  if (inp) { inp.focus(); if (primero && /^(…|Punto:|TITOLO|COLONNA \d+|A|B)$/.test(inp.value)) inp.select(); }
+}
+const estructura = (fn, foco) => { fn(); pintarEd(foco); guardar(); show(); };
+function campo(valor, set, ph) { const i = h('input', { value: valor || '', placeholder: ph || '' }); i.oninput = () => { set(i.value); tocado(); }; return i; }
+function edNode(n, lista, kind, depth) {
+  const frag = document.createDocumentFragment();
+  const inp = campo(n.t, v => { n.t = v; }, kind === 'root' ? 'Texto' : kind === 'c' ? 'a la derecha…' : 'en escalera…'); focoMap.set(n, inp);
+  const nuevoC = () => { const k = { t: '' }; estructura(() => { (n.c = n.c || []).push(k); }, k); };
+  const nuevoD = () => { const k = { t: '' }; estructura(() => { (n.d = n.d || []).push(k); }, k); };
+  const borrar = () => { const i = lista.indexOf(n), prev = lista[i - 1]; estructura(() => lista.splice(i, 1), prev || null); };
+  inp.onkeydown = e => {
+    if (e.key === 'Enter') { e.preventDefault(); if (lista) { const k = { t: '' }; estructura(() => lista.splice(lista.indexOf(n) + 1, 0, k), k); } else nuevoC(); }
+    else if (e.key === 'Backspace' && !inp.value && lista && !(n.c && n.c.length) && !(n.d && n.d.length)) { e.preventDefault(); borrar(); }
+  };
+  const row = h('div', { className: 'er' }, h('span', { className: 'k', textContent: kind === 'root' ? '●' : kind === 'c' ? '→' : '↘' }), inp,
+    h('button', { type: 'button', textContent: '→', title: 'Agregar a la derecha (con flecha)', onclick: nuevoC }),
+    h('button', { type: 'button', textContent: '↘', title: 'Agregar en escalera (debajo, hacia la derecha)', onclick: nuevoD }),
+    lista ? h('button', { type: 'button', textContent: '✕', title: 'Quitar este renglón', onclick: borrar }) : null);
+  row.style.marginLeft = depth * 22 + 'px'; frag.append(row);
+  for (const c of n.c || []) frag.append(edNode(c, n.c, 'c', depth + 1));
+  if (n.c && n.c.length >= 2) { const j = h('div', { className: 'er ej' }, h('span', { className: 'k', textContent: '}' }), campo(n.j, v => { if (v) n.j = v; else delete n.j; }, 'Frase que sigue para todos (dibuja la llave) · opcional')); j.style.marginLeft = (depth + 1) * 22 + 'px'; frag.append(j); }
+  for (const c of n.d || []) frag.append(edNode(c, n.d, 'd', depth + 1));
+  return frag;
+}
+function edBlock(b) {
+  const w = h('div', { className: 'eb' });
+  const k = ['title', 'section', 'heading', 'conn'].find(x => b[x] != null);
+  if (k) { const i = campo(b[k], v => { b[k] = v; }, 'Texto'); w.append(h('div', { className: 'er' }, i)); }
+  else if (b.item != null || b.tree != null) {
+    const key = b.item != null ? 'item' : 'tree'; if (!normed.has(b[key])) { b[key] = norm(b[key]); normed.add(b[key]); }
+    if (key === 'item') { const s2 = h('select', { ariaLabel: 'Viñeta' }); for (const [v, t] of [['dash', '-  guion'], ['bullet', '•  punto'], ['num', '1.  número'], ['tilde', '~  tilde'], ['square', '▪  cuadrado']]) s2.append(h('option', { value: v, textContent: t, selected: (b.mark || 'dash') === v })); s2.onchange = () => { b.mark = s2.value; tocado(); }; s2.style.flex = 'none'; s2.style.maxWidth = '150px'; w.append(h('div', { className: 'er' }, h('span', { className: 'elab', textContent: 'Viñeta' }), s2)); }
+    w.append(edNode(b[key], null, 'root', 0));
+  } else if (b.box) {
+    const cols = h('div', { className: 'ecols' });
+    b.box.forEach(c => {
+      c.blocks = c.blocks || [];
+      const col = h('div', { className: 'ecol' }, campo(c.title, v => { c.title = v; }, 'TÍTULO'));
+      c.blocks.forEach((ib, ii) => { const inner = edBlock(ib); inner.append(h('button', { type: 'button', className: 'em', textContent: 'Quitar esta parte', onclick: () => estructura(() => c.blocks.splice(ii, 1)) })); col.append(inner); });
+      col.append(h('div', { className: 'er' }, h('button', { type: 'button', className: 'em', textContent: '+ Renglón', onclick: () => { const nb = { tree: { t: '' } }; estructura(() => c.blocks.push(nb), nb.tree); } }), h('button', { type: 'button', className: 'em', textContent: '+ Punto', onclick: () => { const nb = { item: { t: '' }, mark: 'dash' }; estructura(() => c.blocks.push(nb), nb.item); } })));
+      cols.append(col);
+    });
+    w.append(cols, h('div', { className: 'er' }, h('button', { type: 'button', className: 'em', textContent: '+ Columna', onclick: () => estructura(() => b.box.push({ title: '', blocks: [{ tree: { t: '' } }] })) }), b.box.length > 1 ? h('button', { type: 'button', className: 'em', textContent: '− Columna', onclick: () => estructura(() => b.box.pop()) }) : null));
+  } else if (Array.isArray(b.grid)) {
+    const n = Math.max(1, ...b.grid.map(r => r.length)), t = h('table', { className: 'eg' });
+    b.grid.forEach(r => { const tr = h('tr'); for (let ci = 0; ci < n; ci++) { const c = r[ci]; tr.append(h('td', null, c && typeof c === 'object' ? (() => { const d = h('div', { className: 'eb' }); (c.blocks || []).forEach(ib => d.append(edBlock(ib))); return d; })() : campo(c, v => { r[ci] = v; }, ''))); } t.append(tr); });
+    w.append(t, h('div', { className: 'er' },
+      h('button', { type: 'button', className: 'em', textContent: '+ Fila', onclick: () => estructura(() => b.grid.push(Array.from({ length: n }, () => ''))) }),
+      h('button', { type: 'button', className: 'em', textContent: '+ Columna', onclick: () => estructura(() => b.grid.forEach(r => { while (r.length < n) r.push(''); r.push(''); })) }),
+      b.grid.length > 1 ? h('button', { type: 'button', className: 'em', textContent: '− Fila', onclick: () => estructura(() => b.grid.pop()) }) : null,
+      n > 1 ? h('button', { type: 'button', className: 'em', textContent: '− Columna', onclick: () => estructura(() => b.grid.forEach(r => { r.length = Math.min(r.length, n - 1); })) }) : null));
+  } else w.append(h('span', { className: 'elab', textContent: 'Línea vacía: no tiene texto.' }));
+  return w;
+}
+$('escribir').onclick = () => { if (sel.length === 1) abrirEd(sel[0]); };
+$('edok').onclick = () => { cerrarEd(); show(); };
+$('addtxt').onclick = e => { const k = e.target.dataset.k; if (!k) return; insertar(k === 'item' ? { item: { t: '' }, mark: 'dash' } : k === 'tree' ? { tree: { t: '' } } : k === 'section' ? { section: 'TITOLO:' } : { conn: 'quindi' }); };
+
 // ---- chat para pedir cambios
 function burbuja(de, texto) { const p = document.createElement('p'); p.className = de; p.textContent = texto; $('msgs').append(p); $('msgs').scrollTop = 1e9; return p; }
 function aplicar(ops) {
@@ -468,7 +579,7 @@ function aplicar(ops) {
 }
 $('pedido').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('chatf').requestSubmit(); } };
 $('chatf').onsubmit = async e => {
-  e.preventDefault(); const pedido = $('pedido').value.trim(); if (!pedido || busy || !blocks.length || !sample) return;
+  e.preventDefault(); cerrarEd(); const pedido = $('pedido').value.trim(); if (!pedido || busy || !blocks.length || !sample) return;
   busy = true; ready(); show(); $('pedido').value = ''; burbuja('v', pedido); const espera = burbuja('c', '…');
   try {
     const res = await sample({ tipo: 'editar', pedido, materia: $('materia').value, seleccion: sel.map(i => i + 1), historial: charla, material,
@@ -483,6 +594,7 @@ $('chatf').onsubmit = async e => {
 
 
 $('go').onclick = async () => {
+  cerrarEd();
   busy = true; ready(); blocks = []; show(); prog(0.02); let agregados = 0;
   try {
     status('Leyendo el material…');
@@ -532,6 +644,7 @@ $('go').onclick = async () => {
 };
 
 $('dl').onclick = async () => {
+  cerrarEd();
   const name = ($('titulo').value.trim() || (blocks.find(b => b.title) || {}).title || 'riassunto').replace(/[:*?"<>|\\/]+/g, '').trim().slice(0, 80) || 'riassunto';
   try {
     const blob = await VEngine.buildDocx(JSZip, blocks, prof(), { marks: $('marks').checked }).generateAsync({ type: 'blob' });
