@@ -22,6 +22,8 @@ REGOLE DI VERÓNICA (vengono prima di tutto il resto e degli esempi)
 1. Definizioni: l'etichetta (DEF: / Def: / DEFINIZIONE: / Definizione:) sta DA SOLA sulla sua riga. La definizione non va mai prima dell'etichetta né sulla stessa riga: comincia SEMPRE nella riga subito sotto, allineata con l'inizio dell'etichetta (stessa colonna della "D" di DEF). Per allinearla: dopo una {"section":"DEFINIZIONE:"} scrivi {"tree":..., "indent":-1}; dopo un {"heading":"DEF:"} scrivi {"tree":..., "indent":0}.
    Es: {"section":"DEFINIZIONE:"} poi {"tree":{"t":"studio degli effetti","c":["biochimici","fisiologici"]},"indent":-1}
 
+2. Immagini: nel MATERIALE le immagini sono segnate con [[IMMAGINE N]]. Tu le incolli nei tuoi riassunti (soprattutto in farmacologia): per ogni immagine utile — schemi, tabelle, grafici, figure del libro o delle slide — metti {"img":N} subito sotto il pezzo di riassunto che la spiega, nello stesso ordine del materiale. Non descrivere a parole quello che l'immagine già mostra. Usa solo numeri che compaiono nel materiale di questa parte, ognuno una volta sola. Lascia fuori solo immagini chiaramente decorative.
+
 ETICHETTE E TITOLI
 - Etichette tipiche (sottolineate, spesso MAIUSCOLE): DEFINIZIONE: / DEF: / Def:, CARATT: / CARATTERISTICHE:, TIPI:, SINTOMI:, CLASSIFICAZIONI:, EFFETTI COLLATERALI:, USI TERAPEUTICI:, TERAPIA:, FATTORI CAUSALI:, IPOTESI:, Dati:, Seq:, IL CASO DI X:, Sec X:.
 - Grassetto quasi solo per nomi di concetti/teorie in MAIUSCOLO; sottolineato per etichette. Formattazione rara (circa 6% dei pezzi). Corsivo per autori e termini tecnici solo nei riassunti di psicologia dello sviluppo.
@@ -37,6 +39,7 @@ Rispondi SOLO con righe JSON (JSON Lines): un oggetto per riga, niente altro tes
 {"tree":ALBERO}                                   continuazione senza punto elenco (aggiungi "indent":1-12 solo se vuoi spostarlo a destra)
 {"conn":"quindi"}                                 connettivo da solo
 {"gap":1}                                         riga vuota
+{"img":3}                                         incolla l'immagine [[IMMAGINE 3]] del materiale (schema, tabella, figura). Va da sola, subito sotto il testo che spiega.
 {"box":[{"title":"TITOLO","blocks":[...righe come sopra...]}, ...]}   riquadro: 1 elemento = 1 colonna, 2-3 = confronto
 {"grid":[["COL 1","COL 2","COL 3"],["cella","cella","cella"],["cella",{"blocks":[...]},"cella"]]}   tabella libera con N colonne e M righe (la 1ª riga è l'intestazione in grassetto; "header":false per toglierla). Una cella è testo oppure {"blocks":[...]} con la scala dentro. Usala per tabelle di dati (farmaci × proprietà, autori × teorie).
 ALBERO = "testo"  oppure  {"t":"testo","c":[ALBERO,...],"d":[ALBERO,...],"j":"testo"}

@@ -50,6 +50,8 @@ function ejemplos(m) {
   return (EXAMPLES[m] || []).map((e, i) => `ESEMPIO REALE ${i + 1} (un pezzo del tuo riassunto "${e.file.replace(/\.docx$/, '').trim()}"):\n${e.lines.join('\n')}`).join('\n\n');
 }
 const clip = (v, n) => String(v || '').slice(0, n);
+const reglasLista = b => (Array.isArray(b.reglas) ? b.reglas : []).filter(x => typeof x === 'string' && x.trim()).slice(0, 30).map(x => clip(x.replace(/\s+/g, ' ').trim(), 400));
+const reglasTxt = b => { const r = reglasLista(b); return r.length ? `\n\nREGOLE PERSONALI DI VERÓNICA (le ha dettate lei: hanno la precedenza su tutto, anche sugli esempi; possono essere scritte in spagnolo):\n${r.map((t, i) => `${i + 1}. ${t}`).join('\n')}` : ''; };
 
 function msgResumir(b) {
   const m = materia(b), parte = Math.max(1, b.parte | 0), total = Math.max(1, b.total | 0), titulo = clip(b.titulo, 200), extra = clip(b.extra, 1000);
@@ -58,7 +60,7 @@ function msgResumir(b) {
     ? (titulo ? `Il titolo del riassunto è: ${titulo}` : 'Scegli tu il titolo dal materiale.')
     : `Questa è la parte ${parte} di ${total} dello stesso materiale: continua il riassunto SENZA riga "title".`;
   const mapa = b.mapa ? `\n\nMAPPA DI TUTTO IL MATERIALE (per orientarti: non ripetere ciò che appartiene ad altre parti, non saltare i concetti di questa parte):\n${clip(b.mapa, 12000)}` : '';
-  return `${PROMPT}\n\n${ejemplos(m)}\n\n${MATERIA[m]}\n${head}${secc}${extra ? `\nIndicazioni extra: ${extra}` : ''}${mapa}\n\nMATERIALE (righe che iniziano con "## " sono titoli del materiale, "- " sono elenchi):\n"""\n${String(b.material || '')}\n"""`;
+  return `${PROMPT}\n\n${ejemplos(m)}${reglasTxt(b)}\n\n${MATERIA[m]}\n${head}${secc}${extra ? `\nIndicazioni extra: ${extra}` : ''}${mapa}\n\nMATERIALE (righe che iniziano con "## " sono titoli del materiale, "- " sono elenchi):\n"""\n${String(b.material || '')}\n"""`;
 }
 function msgMapa(b) {
   return `Leggi tutto il MATERIALE di studio qui sotto e fanne la mappa per poi riassumerlo. Rispondi SOLO con un oggetto JSON, senza altro testo:
@@ -72,7 +74,7 @@ ${String(b.material || '')}
 }
 function msgRevisar(b) {
   const m = materia(b);
-  return `${PROMPT}\n\n${MATERIA[m]}\n\nHai già scritto il RIASSUNTO di questa parte del materiale (righe numerate qui sotto). Adesso controllalo contro il MATERIALE${b.mapa ? ' e la MAPPA' : ''}: cerca solo concetti IMPORTANTI che mancano (definizioni, tipi di una classificazione, passaggi di un meccanismo, autori, casi clinici, effetti/sintomi elencati). Non correggere lo stile e non riscrivere ciò che c'è già.
+  return `${PROMPT}${reglasTxt(b)}\n\n${MATERIA[m]}\n\nHai già scritto il RIASSUNTO di questa parte del materiale (righe numerate qui sotto). Adesso controllalo contro il MATERIALE${b.mapa ? ' e la MAPPA' : ''}: cerca solo concetti IMPORTANTI che mancano (definizioni, tipi di una classificazione, passaggi di un meccanismo, autori, casi clinici, effetti/sintomi elencati). Non correggere lo stile e non riscrivere ciò che c'è già.
 Se non manca niente di importante, rispondi con una sola riga: {"ok":true}
 Altrimenti rispondi SOLO con righe JSON, una per ogni aggiunta:
 {"dopo":N,"blocks":[ ...righe nel tuo formato (item / tree / conn / box)... ]}
@@ -89,7 +91,7 @@ ${String(b.material || '')}
 const selTxt = x => { const a = (Array.isArray(x) ? x : [x]).map(n => n | 0).filter(n => n > 0).slice(0, 60); return a.length ? `\nVerónica ha selezionato ${a.length > 1 ? 'i blocchi ' + a.join(', ') : 'il blocco ' + a[0]}: "questo", "questi", "qui", "la tabella", ecc. si riferiscono a ${a.length > 1 ? 'quei blocchi' : 'quel blocco'}.\n` : ''; };
 function msgEditar(b) {
   const m = materia(b), hist = Array.isArray(b.historial) ? b.historial.slice(-8).map(h => `${h.de === 'v' ? 'Verónica' : 'Tu'}: ${clip(h.texto, 600)}`).join('\n') : '';
-  return `${PROMPT}\n\n${MATERIA[m]}\n\nAdesso NON devi riassumere: devi MODIFICARE un riassunto già fatto, come chiede Verónica (scrive in italiano o in spagnolo).
+  return `${PROMPT}${reglasTxt(b)}\n\n${MATERIA[m]}\n\nAdesso NON devi riassumere: devi MODIFICARE un riassunto già fatto, come chiede Verónica (scrive in italiano o in spagnolo).
 Il RIASSUNTO è qui sotto: una riga numerata per ogni blocco. Rispondi SOLO con righe JSON, una per operazione:
 {"op":"replace","da":N,"a":M,"blocks":[...]}   sostituisce i blocchi da N a M (compresi) con quelli nuovi
 {"op":"insert","dopo":N,"blocks":[...]}        inserisce dopo il blocco N (0 = all'inizio)
@@ -99,9 +101,11 @@ Il RIASSUNTO è qui sotto: una riga numerata per ogni blocco. Rispondi SOLO con 
 Regole:
 - I numeri sono sempre quelli della numerazione qui sotto, anche se fai più operazioni.
 - Tocca solo ciò che serve: non riscrivere blocchi che non c'entrano. Per cambiare l'interno di un riquadro, sostituisci tutto il blocco del riquadro.
-- "Un punto da cui escono N frecce" = un item con N complementi in "c" (l'app disegna le frecce). Cose che convergono = "j". Tabella con colonne e righe = "grid". Riquadro con titolo = "box".
+- "Un punto da cui escono N frecce" = un item con N complementi in "c" (l'app disegna le frecce). Cose che convergono = "j". Tabella con colonne e righe = "grid". Immagine del materiale = {"img":N} (lasciale dove sono, a meno che Verónica chieda di spostarle o toglierle; non inventare numeri). Riquadro con titolo = "box".
 - Mantieni il tuo stile (scala, pezzi brevi, abbreviazioni ogni tanto). Non inventare contenuti: se servono informazioni nuove prendile dal MATERIALE; se non ci sono, lascia "…" e dillo in "msg".
 - Ogni blocco può avere "dx": numero intero che lo sposta a destra (positivo) o a sinistra (negativo) a passi di circa 0,6 cm. Se Verónica chiede di spostare qualcosa a destra/sinistra, cambia "dx" e non toccare il resto. Anche un singolo nodo di un ALBERO può avere "dx" ({"t":"testo","dx":2}): sposta solo quel pezzo. Mantieni i "dx" che ci sono già.
+- REGOLE: se Verónica detta una regola per i PROSSIMI riassunti ("da ora in poi", "sempre", "mai", "d'ora in avanti", "de ahora en más", "siempre", "nunca", "la próxima vez"), salvala con una riga {"regla":{"op":"add","texto":"la regola, breve e chiara, nella sua lingua"}}. Per cambiarne una già salvata: {"regla":{"op":"edit","n":N,"texto":"..."}}; per toglierla: {"regla":{"op":"del","n":N}} (N = numero nell'elenco REGOLE PERSONALI qui sopra). Se chiede quali regole ci sono, elencale in "msg". Se la regola vale anche per il riassunto aperto, applicala anche lì con le operazioni normali.
+- Se non c'è nessun riassunto aperto, puoi solo gestire le regole o rispondere in "msg".
 - Finisci sempre con una riga "msg".
 ${selTxt(b.seleccion)}${Array.isArray(b.fragmentos) && b.fragmentos.length ? `Dentro quel blocco ha selezionato solo ${b.fragmentos.length > 1 ? 'questi pezzi' : 'questo pezzo'}: ${b.fragmentos.slice(0, 12).map(t => JSON.stringify(clip(t, 120))).join(', ')}. "questo" si riferisce a ${b.fragmentos.length > 1 ? 'quei pezzi' : 'quel pezzo'}, non a tutto il blocco.\n` : ''}${hist ? `\nCONVERSAZIONE PRECEDENTE:\n${hist}\n` : ''}
 RIASSUNTO:

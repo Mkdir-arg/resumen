@@ -50,6 +50,8 @@ details .in{display:grid;gap:10px;padding-top:6px}
 :is(.btn,.drop,.ib,.gp button,.fans button,.opt,.chips button):focus-visible{outline:3px solid color-mix(in srgb,var(--pen) 45%,transparent);outline-offset:2px}
 .status{font-size:14px;color:var(--mute);min-height:20px}.status.err{color:var(--err)}.status.ok{color:var(--ok)}
 .bar{height:6px;border-radius:9px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--pen);transition:width .3s}
+.reglas{margin:0;padding-left:22px;display:grid;gap:6px;font-size:14px}.reglas:empty{display:none}.reglas li{padding-right:30px;position:relative}.reglas li button{position:absolute;right:0;top:-4px;border:0;background:none;color:var(--mute);cursor:pointer;min-width:28px;min-height:28px}
+.er2{display:flex;gap:6px}.er2 input{flex:1;min-height:42px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px;background:transparent;color:var(--ink)}.er2 .ib{min-height:42px;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer;font-weight:600;padding:0 12px}
 .note{font-size:13px;color:var(--mute);margin:10px 0 0}
 .estilo{font-size:13px;margin-top:4px}.estilo summary{font-size:14px}.estilo div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;padding:3px 0}.estilo em{color:var(--mute);font-style:normal}.estilo .no b{color:var(--err)}.estilo .ok b{color:var(--ok)}
 .login{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(6px);display:grid;place-items:center;z-index:9;padding:16px}
@@ -89,6 +91,11 @@ details .in{display:grid;gap:10px;padding-top:6px}
         <label class="chk"><input type="checkbox" id="revisar" checked> Revisar que no falte nada</label>
         <label class="chk"><input type="checkbox" id="marks" checked> Dibujar flechas y llaves</label>
       </div></details>
+      <details id="reglasbox"><summary id="reglassum">Reglas de Verónica (0)</summary><div class="in">
+        <ol class="reglas" id="reglas"></ol>
+        <div class="er2"><input id="reglanueva" placeholder="Regla nueva para los próximos resúmenes" aria-label="Regla nueva"><button class="ib" id="reglaadd" type="button">Agregar</button></div>
+        <p class="note" style="margin:0">También se pueden dictar por el chat: “de ahora en más…”.</p>
+      </div></details>
     </div>
     <div class="paso">
       <h2><i>3</i>Armá el resumen</h2>
@@ -97,7 +104,7 @@ details .in{display:grid;gap:10px;padding-top:6px}
       <div class="status" id="status" role="status"></div>
       <details class="estilo" id="estilo" hidden></details>
     </div>
-    <p class="note">Versión 1.1 · las imágenes del libro todavía no se copian al resumen.</p>
+    <p class="note">Versión 1.3</p>
   </section>
 
   <style>
@@ -117,6 +124,12 @@ details .in{display:grid;gap:10px;padding-top:6px}
   .fans{display:flex;gap:6px;flex-wrap:wrap}
   .fans button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer;font-weight:700}
   .fans button:hover,.opt:hover{border-color:var(--pen);color:var(--pen);background:var(--soft)}
+  .thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-height:170px;overflow-y:auto}
+  .thumbs button{padding:0;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;aspect-ratio:4/3;overflow:hidden}
+  .thumbs button:hover{border-color:var(--pen);box-shadow:0 0 0 2px var(--pen)}
+  .thumbs img{width:100%;height:100%;object-fit:contain;display:block}
+  .sheet .im img{display:block}.sheet .imx{color:#999;font-style:italic}
+  .menu{max-height:min(78vh,640px);overflow-y:auto}
   .opts{display:flex;gap:6px;flex-wrap:wrap}
   .opt{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer;font-weight:600}
   .stage{position:relative}
@@ -169,7 +182,7 @@ details .in{display:grid;gap:10px;padding-top:6px}
   .ecols{display:flex;gap:10px;flex-wrap:wrap}.ecol{flex:1 1 240px;display:grid;gap:6px;align-content:start;border:1px solid var(--line);border-radius:10px;padding:8px}
   .eg{border-collapse:separate;border-spacing:4px;width:100%}.eg input{width:100%}.eg tr:first-child input{font-weight:700}
   .elab{font-size:13px;color:var(--mute)}
-  .vacia .chat,.vacia .hbar{display:none}
+  .vacia .hbar{display:none}
   .msgs{display:grid;gap:6px;max-height:150px;margin-right:34px;overflow-y:auto}.msgs:empty{display:none}
   .msgs p{margin:0;padding:7px 12px;border-radius:12px;max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
   .msgs .v{justify-self:end;background:var(--pen);color:var(--pen-ink)}.msgs .c{justify-self:start;background:var(--soft)}
@@ -193,6 +206,7 @@ details .in{display:grid;gap:10px;padding-top:6px}
         <div><h3>Tabla</h3><div class="gp" id="gridpick"></div><div class="glab" id="gridlab">Elegí el tamaño</div></div>
         <div><h3>Punto con flechas</h3><div class="fans" id="fans"><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button><button data-n="5">5</button><button data-n="6">6</button><button data-n="8">8</button></div></div>
         <div><h3>Recuadro</h3><div class="opts"><button class="opt" id="addbox1">Con título</button><button class="opt" id="addbox2">Comparación A | B</button></div></div>
+        <div id="addimgsec" hidden><h3>Imágenes del material</h3><div class="thumbs" id="addimgs"></div></div>
         <p class="don" id="donde">Se agrega al final de la hoja</p>
       </div>
       <div class="pop" id="pop" role="toolbar" aria-label="Acciones sobre lo seleccionado" hidden>
@@ -215,7 +229,7 @@ details .in{display:grid;gap:10px;padding-top:6px}
       <div class="chips" id="chips">
         <button data-t="Hacé una tabla con ">Hacé una tabla con…</button><button data-t="Pasá esto a un recuadro de comparación">Pasalo a un recuadro</button><button data-t="Hacé esto más corto">Más corto</button><button data-t="Agregá lo que falta sobre ">Agregá lo que falta sobre…</button><button data-t="Mové esto debajo de ">Mové esto debajo de…</button>
       </div>
-      <form id="chatf"><textarea id="pedido" rows="1" aria-label="Pedido para Claude" placeholder="Pedile un cambio a Claude…"></textarea><button class="btn" id="enviar" disabled aria-label="Enviar"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l14-6-5 14-3-6z"/></svg></button></form>
+      <form id="chatf"><textarea id="pedido" rows="1" aria-label="Pedido para Claude" placeholder="Pedile un cambio a Claude, o dictale una regla: “de ahora en más…”"></textarea><button class="btn" id="enviar" disabled aria-label="Enviar"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l14-6-5 14-3-6z"/></svg></button></form>
     </div>
   </section>
 </main>
@@ -259,16 +273,49 @@ $('marks').onchange = () => show();
 const prof = () => $('materia').value === 'sviluppo' ? 'times' : 'calibri';
 $('materia').onchange = () => { try { localStorage.setItem('rv-materia', $('materia').value); } catch (e) { } show(); };
 try { const pv = localStorage.getItem('rv-materia'); if (pv) $('materia').value = pv; } catch (e) { }
-function ready() { $('go').disabled = busy || !sample || !(files.length || $('paste').value.trim()); $('enviar').disabled = busy || !sample || !blocks.length; }
+function ready() { $('go').disabled = busy || !sample || !(files.length || $('paste').value.trim()); $('enviar').disabled = busy || !sample; }
 function status(t, cls) { $('status').textContent = t; $('status').className = 'status' + (cls ? ' ' + cls : ''); }
 function prog(p) { $('prog').style.width = Math.round(p * 100) + '%'; }
 
 // ---- lectura del material conservando la estructura (títulos como "## ", listas como "- ")
+// ---- imágenes del material: se guardan achicadas en JPEG y se marcan en el texto como [[IMMAGINE n]]
+let imgs = {}, imgN = 0; const imgVistas = new Map();
+function lienzoDe(im) {
+  if (!im) return null; if (im.bitmap) return im.bitmap;
+  const w = im.width, h = im.height, d = im.data; if (!d || !w || !h) return null;
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), out = g.createImageData(w, h), o = out.data;
+  if (d.length === w * h * 4) o.set(d);
+  else if (d.length === w * h * 3) for (let i = 0, j = 0; i < d.length; i += 3, j += 4) { o[j] = d[i]; o[j + 1] = d[i + 1]; o[j + 2] = d[i + 2]; o[j + 3] = 255; }
+  else if (d.length === w * h) for (let i = 0, j = 0; i < d.length; i++, j += 4) { o[j] = o[j + 1] = o[j + 2] = d[i]; o[j + 3] = 255; }
+  else return null;
+  g.putImageData(out, 0, 0); return c;
+}
+async function addImg(fuente) {
+  try {
+    if (!fuente || imgN >= 60) return 0;
+    const bmp = fuente instanceof Blob ? await createImageBitmap(fuente) : fuente, w0 = bmp.width, h0 = bmp.height;
+    if (w0 < 140 || h0 < 90) return 0;                                  // iconos, logos y adornos no
+    const k = Math.min(1, 1400 / w0), w = Math.round(w0 * k), h = Math.round(h0 * k);
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(bmp, 0, 0, w, h);
+    const src = c.toDataURL('image/jpeg', 0.85), clave = src.length + ':' + src.slice(-160);
+    if (imgVistas.has(clave)) return imgVistas.get(clave);              // la misma figura repetida (logo de cada diapositiva) cuenta una vez
+    const bin = atob(src.split(',')[1]), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const id = ++imgN; imgs[id] = { w, h, ext: 'jpeg', src, bytes }; imgVistas.set(clave, id); return id;
+  } catch (e) { return 0; }
+}
+const idb = () => new Promise((res, rej) => { const r = indexedDB.open('rv', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+async function guardarImgs() { try { (await idb()).transaction('kv', 'readwrite').objectStore('kv').put(imgs, 'imgs'); } catch (e) { } }
+async function cargarImgs() { try { const db = await idb(); return await new Promise(res => { const q = db.transaction('kv').objectStore('kv').get('imgs'); q.onsuccess = () => res(q.result || {}); q.onerror = () => res({}); }); } catch (e) { return {}; } }
+function pintarImgs() {
+  const ids = Object.keys(imgs), box = $('addimgs'); box.innerHTML = ''; $('addimgsec').hidden = !ids.length;
+  for (const id of ids) { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.title = 'Agregar la imagen ' + id; const i = document.createElement('img'); i.src = imgs[id].src; i.alt = 'Imagen ' + id; b.append(i); box.append(b); }
+}
+
 async function readPdf(f) {
   const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
   const lines = [];
   for (let p = 1; p <= pdf.numPages; p++) {
-    const tc = await (await pdf.getPage(p)).getTextContent();
+    const pg = await pdf.getPage(p), tc = await pg.getTextContent();
     let lastY = null, cur = null;
     for (const it of tc.items) {
       if (!it.str) continue;
@@ -276,10 +323,20 @@ async function readPdf(f) {
       if (cur === null || Math.abs(y - lastY) > 2) { cur = { t: '', h: 0, gap: lastY === null ? 0 : Math.abs(y - lastY) }; lines.push(cur); }
       cur.t += it.str; cur.h = Math.max(cur.h, h); lastY = y;
     }
+    // imágenes incrustadas en la página
+    try {
+      const ops = await pg.getOperatorList(), vistos = new Set();
+      for (let i = 0; i < ops.fnArray.length; i++) {
+        if (ops.fnArray[i] !== pdfjsLib.OPS.paintImageXObject) continue;
+        const name = ops.argsArray[i][0]; if (vistos.has(name)) continue; vistos.add(name);
+        const im = await new Promise(res => { const st = String(name).startsWith('g_') ? pg.commonObjs : pg.objs; try { st.get(name, res); } catch (e) { res(null); } setTimeout(() => res(null), 3000); });
+        const id = await addImg(lienzoDe(im)); if (id) lines.push({ t: `[[IMMAGINE ${id}]]`, h: 0, gap: 0, img: true });
+      }
+    } catch (e) { }
     lines.push({ t: '', h: 0, gap: 0 });
   }
   // tamaño de letra más común = cuerpo; lo que es claramente más grande y corto es un título
-  const count = {}; for (const l of lines) if (l.t.trim()) { const k = Math.round(l.h * 2) / 2; count[k] = (count[k] || 0) + l.t.length; }
+  const count = {}; for (const l of lines) if (l.t.trim() && !l.img) { const k = Math.round(l.h * 2) / 2; count[k] = (count[k] || 0) + l.t.length; }
   const body = +Object.keys(count).sort((a, b) => count[b] - count[a])[0] || 0;
   let out = '';
   for (const l of lines) {
@@ -303,6 +360,14 @@ async function readPptx(f) {
       if (/title/i.test(type) && !title) title = paras.join(' '); else body.push(...paras.map(t => '- ' + t));
     }
     for (const tb of xml.getElementsByTagName('a:tbl')) for (const tr of tb.getElementsByTagName('a:tr')) body.push('| ' + [...tr.getElementsByTagName('a:tc')].map(c => [...c.getElementsByTagName('a:t')].map(t => t.textContent).join(' ')).join(' | ') + ' |');
+    try {
+      const rels = z.file(n.replace('slides/', 'slides/_rels/') + '.rels');
+      if (rels) for (const r of new DOMParser().parseFromString(await rels.async('string'), 'application/xml').getElementsByTagName('Relationship')) {
+        if (!/\/image$/.test(r.getAttribute('Type') || '')) continue;
+        const f2 = z.file('ppt/' + r.getAttribute('Target').replace(/^\.\.\//, '')); if (!f2) continue;
+        const id = await addImg(await f2.async('blob')); if (id) body.push(`[[IMMAGINE ${id}]]`);
+      }
+    } catch (e) { }
     out += `\n## ${title || 'Diapositiva ' + n.match(/\d+/)[0]}\n${body.join('\n')}\n`;
   }
   return out;
@@ -310,6 +375,7 @@ async function readPptx(f) {
 async function readDocx(f) {
   const html = (await mammoth.convertToHtml({ arrayBuffer: await f.arrayBuffer() })).value;
   const doc = new DOMParser().parseFromString(html, 'text/html'); let out = '';
+  for (const im of [...doc.querySelectorAll('img')]) { let id = 0; try { id = await addImg(await (await fetch(im.src)).blob()); } catch (e) { } im.replaceWith(doc.createTextNode(id ? ` [[IMMAGINE ${id}]] ` : '')); }
   const walk = el => {
     for (const c of el.children) {
       const tag = c.tagName.toLowerCase(), t = c.textContent.replace(/\s+/g, ' ').trim();
@@ -397,7 +463,7 @@ function parseLines(text) {
 function show() {
   $('empty').hidden = blocks.length > 0;
   edit = null; normAll(blocks);
-  const r = VEngine.previewHtml(blocks, prof(), { marks: $('marks').checked }); refs = r.refs;
+  const r = VEngine.previewHtml(blocks, prof(), { marks: $('marks').checked, images: imgs }); refs = r.refs;
   $('out').innerHTML = r.html;
   const sh = $('sheet'); sh.style.fontFamily = r.font; sh.style.fontSize = r.pt + 'pt'; sh.style.lineHeight = r.lh; sh.style.paddingLeft = (36 + r.gutter) + 'pt';
   sel = [...new Set(sel)].filter(i => i >= 0 && i < blocks.length).sort((a, b) => a - b);
@@ -407,7 +473,7 @@ function show() {
   const has = blocks.length > 0 && !busy, on = has && sel.length > 0;
   $('up').disabled = !on || (fsel.length ? fsel.length > 1 : sel[0] === 0); $('down').disabled = !on || (fsel.length ? fsel.length > 1 : sel[sel.length - 1] === blocks.length - 1);
   $('varios').classList.toggle('act', varios); $('varios').setAttribute('aria-pressed', String(varios));
-  $('addbtn').disabled = !has; $('undo').disabled = !pila.length || busy; $('enviar').disabled = !has || !sample; $('dl').disabled = !blocks.length || busy;
+  $('addbtn').disabled = !has; $('undo').disabled = !pila.length || busy; $('enviar').disabled = busy || !sample; $('dl').disabled = !blocks.length || busy;
   $('desk').classList.toggle('vacia', !blocks.length);
   $('donde').textContent = on ? 'Se agrega debajo de lo seleccionado' : 'Se agrega al final de la hoja';
   const fr = vivos(), txtF = f => String(f.o[f.k] == null ? '' : f.o[f.k]).replace(/\*\*|__/g, '').slice(0, 40);
@@ -421,7 +487,7 @@ function ubicar() { $('pop').hidden = !$('out').querySelector('.sel, .selx') || 
 
 const firstText = n => typeof n === 'string' ? n : Array.isArray(n) ? firstText(n[0] || '') : (n && (n.t || firstText((n.c || n.d || [''])[0]))) || '';
 function etiqueta(b) {
-  const t = b.title || b.section || b.heading || b.conn || (b.item != null && firstText(b.item)) || (b.tree != null && firstText(b.tree)) || (b.box && 'recuadro ' + (b.box[0] && b.box[0].title || '')) || (b.grid && `tabla ${Math.max(...b.grid.map(r => r.length))}×${b.grid.length}`) || (b.gap && 'línea vacía') || '';
+  const t = b.title || b.section || b.heading || b.conn || (b.item != null && firstText(b.item)) || (b.tree != null && firstText(b.tree)) || (b.box && 'recuadro ' + (b.box[0] && b.box[0].title || '')) || (b.grid && `tabla ${Math.max(...b.grid.map(r => r.length))}×${b.grid.length}`) || (b.img != null && 'imagen ' + b.img) || (b.gap && 'línea vacía') || '';
   return String(t).replace(/\*\*|__/g, '').slice(0, 40);
 }
 function guardar() { try { localStorage.setItem('rv-last', JSON.stringify(blocks)); } catch (e) { } }
@@ -494,6 +560,7 @@ GP.onmouseover = GP.onfocusin = e => { if (e.target.dataset.c) pintar(+e.target.
 GP.onmouseleave = () => pintar(0, 0);
 GP.onclick = e => { const c = +e.target.dataset.c, r = +e.target.dataset.r; if (!c) return; insertar({ grid: Array.from({ length: r }, (_, ri) => Array.from({ length: c }, (_, ci) => ri === 0 ? 'COLONNA ' + (ci + 1) : '…')) }); };
 $('fans').onclick = e => { const n = +e.target.dataset.n; if (n) insertar({ item: { t: 'Punto:', c: Array.from({ length: n }, () => '…') }, mark: 'bullet' }); };
+$('addimgs').onclick = e => { const b = e.target.closest('button'); if (b) insertar({ img: +b.dataset.id }); };
 $('addbox1').onclick = () => insertar({ box: [{ title: 'TITOLO', blocks: [{ tree: '…' }] }] });
 $('addbox2').onclick = () => insertar({ box: [{ title: 'A', blocks: [{ tree: '…' }] }, { title: 'B', blocks: [{ tree: '…' }] }] });
 $('mini').onclick = () => { const m = $('chat').classList.toggle('mini'); $('mini').textContent = m ? '▴' : '▾'; };
@@ -587,6 +654,22 @@ $('bc').onclick = () => tabla(b => b.box.push({ title: 'TITOLO', blocks: [{ tree
 $('bcm').onclick = () => tabla(b => { if (b.box.length > 1) b.box.pop(); });
 $('addtxt').onclick = e => { const k = e.target.dataset.k; if (!k) return; insertar(k === 'item' ? { item: { t: '…' }, mark: 'dash' } : k === 'tree' ? { tree: { t: '…' } } : k === 'section' ? { section: 'TITOLO:' } : { conn: 'quindi' }); };
 
+// ---- reglas de Verónica: valen para los próximos resúmenes; se editan acá o por el chat
+let reglas = []; try { const g = JSON.parse(localStorage.getItem('rv-reglas') || '[]'); if (Array.isArray(g)) reglas = g.filter(x => typeof x === 'string'); } catch (e) { }
+function pintarReglas() {
+  try { localStorage.setItem('rv-reglas', JSON.stringify(reglas)); } catch (e) { }
+  $('reglassum').textContent = `Reglas de Verónica (${reglas.length})`; const ol = $('reglas'); ol.innerHTML = '';
+  reglas.forEach((t, i) => { const li = document.createElement('li'); li.textContent = t; const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', 'Quitar la regla ' + (i + 1)); x.onclick = () => { reglas.splice(i, 1); pintarReglas(); }; li.append(x); ol.append(li); });
+}
+function reglaOp(r) {
+  if (!r || typeof r !== 'object') return 0; const n = (r.n | 0) - 1, t = String(r.texto || '').replace(/\s+/g, ' ').trim().slice(0, 400);
+  if (r.op === 'add' && t && reglas.length < 30) reglas.push(t); else if (r.op === 'edit' && reglas[n] != null && t) reglas[n] = t; else if (r.op === 'del' && reglas[n] != null) reglas.splice(n, 1); else return 0;
+  return 1;
+}
+$('reglaadd').onclick = () => { if (reglaOp({ op: 'add', texto: $('reglanueva').value })) { $('reglanueva').value = ''; pintarReglas(); } };
+$('reglanueva').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('reglaadd').click(); } };
+pintarReglas();
+
 // ---- chat para pedir cambios
 function burbuja(de, texto) { const p = document.createElement('p'); p.className = de; p.textContent = texto; $('msgs').append(p); $('msgs').scrollTop = 1e9; return p; }
 function aplicar(ops) {
@@ -603,14 +686,15 @@ function aplicar(ops) {
 }
 $('pedido').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('chatf').requestSubmit(); } };
 $('chatf').onsubmit = async e => {
-  e.preventDefault(); cerrarEd(); const pedido = $('pedido').value.trim(); if (!pedido || busy || !blocks.length || !sample) return;
+  e.preventDefault(); cerrarEd(); const pedido = $('pedido').value.trim(); if (!pedido || busy || !sample) return;
   busy = true; ready(); show(); $('pedido').value = ''; burbuja('v', pedido); const espera = burbuja('c', '…');
   try {
-    const res = await sample({ tipo: 'editar', pedido, materia: $('materia').value, seleccion: sel.map(i => i + 1), fragmentos: vivos().map(f => String(f.o[f.k] || '')).filter(Boolean).slice(0, 12), historial: charla, material,
+    const res = await sample({ tipo: 'editar', pedido, materia: $('materia').value, seleccion: sel.map(i => i + 1), fragmentos: vivos().map(f => String(f.o[f.k] || '')).filter(Boolean).slice(0, 12), reglas, historial: charla, material,
       lineas: compacto().map((b, k) => `${k + 1}: ${JSON.stringify(b)}`).join('\n') }, {});
-    const ops = parseLines(res.text), msg = (ops.find(o => o.msg) || {}).msg, r = aplicar(ops.filter(o => o.op));
+    const ops = parseLines(res.text), msg = (ops.find(o => o.msg) || {}).msg, nr = ops.filter(o => o.regla).reduce((n, o) => n + reglaOp(o.regla), 0), r = aplicar(ops.filter(o => o.op && !o.regla));
+    if (nr) { pintarReglas(); $('reglasbox').open = true; }
     if (r.n) { pila.push(JSON.stringify(blocks)); blocks = r.blocks; sel = []; varios = false; guardar(); }
-    espera.textContent = msg || (r.n ? 'Listo.' : 'No pude aplicar ese cambio. ¿Podés decirlo de otra forma?');
+    espera.textContent = msg || (r.n || nr ? 'Listo.' : 'No pude aplicar ese cambio. ¿Podés decirlo de otra forma?');
     charla.push({ de: 'v', texto: pedido }, { de: 'c', texto: espera.textContent });
   } catch (err) { espera.textContent = (err && err.message) || 'Algo falló. Probá de nuevo.'; }
   finally { busy = false; ready(); show(); }
@@ -622,10 +706,10 @@ $('go').onclick = async () => {
   busy = true; ready(); blocks = []; show(); prog(0.02); let agregados = 0;
   try {
     status('Leyendo el material…');
-    let text = '';
+    let text = ''; imgs = {}; imgN = 0; imgVistas.clear();
     for (const f of files) text += `\n\n=== ${f.name} ===\n` + await extract(f);
     if ($('paste').value.trim()) text += '\n\n' + $('paste').value.trim();
-    text = text.replace(/[ \t]+\n/g, '\n').trim(); material = text; pila.length = 0; sel = []; varios = false;
+    text = text.replace(/[ \t]+\n/g, '\n').trim(); guardarImgs(); pintarImgs(); material = text; pila.length = 0; sel = []; varios = false;
     if (text.split(/\s+/).length < 30) throw { message: 'No encontré texto en el material (¿es un PDF escaneado?).' };
     const materia = $('materia').value, titulo = $('titulo').value.trim(), extra = $('extra').value.trim();
     // 1) mapa del material
@@ -638,7 +722,7 @@ $('go').onclick = async () => {
     for (let i = 0; i < parts.length; i++) {
       // 2) resumen de la parte
       status(parts.length > 1 ? `Resumiendo parte ${i + 1} de ${parts.length}…` : 'Resumiendo…');
-      const base = blocks.slice(), req = { material: parts[i].text, parte: i + 1, total: parts.length, titulo: titulo || (mapa && mapa.titolo) || '', extra, materia, mapa: mapaTxt, secciones: parts[i].ns };
+      const base = blocks.slice(), req = { material: parts[i].text, parte: i + 1, total: parts.length, titulo: titulo || (mapa && mapa.titolo) || '', extra, materia, mapa: mapaTxt, secciones: parts[i].ns, reglas };
       const res = await sample({ tipo: 'resumir', ...req }, {
         onText: ({ text }) => { const nb = parseLines(text); if (nb.length) { blocks = base.concat(nb); show(); } prog((i * 2 + Math.min(.95, text.length / 22000)) / steps); }
       });
@@ -671,7 +755,7 @@ $('dl').onclick = async () => {
   cerrarEd();
   const name = ($('titulo').value.trim() || (blocks.find(b => b.title) || {}).title || 'riassunto').replace(/[:*?"<>|\\/]+/g, '').trim().slice(0, 80) || 'riassunto';
   try {
-    const blob = await VEngine.buildDocx(JSZip, blocks, prof(), { marks: $('marks').checked }).generateAsync({ type: 'blob' });
+    const blob = await VEngine.buildDocx(JSZip, blocks, prof(), { marks: $('marks').checked, images: imgs }).generateAsync({ type: 'blob' });
     await downloads.save({ filename: name + '.docx', data: blob });
     status('Word guardado.', 'ok');
   } catch (e) { if (e && e.code !== 'declined') status('No se pudo guardar el Word (' + ((e && e.code) || 'error') + ').', 'err'); }
@@ -679,6 +763,7 @@ $('dl').onclick = async () => {
 
 // ---- último resumen guardado en este navegador
 try { const last = JSON.parse(localStorage.getItem('rv-last') || 'null'); if (Array.isArray(last) && last.length) { blocks = last; show(); status('Último resumen hecho en este equipo.'); } } catch (e) { }
+cargarImgs().then(x => { imgs = x || {}; imgN = Math.max(0, ...Object.keys(imgs).map(Number)); pintarImgs(); if (blocks.some(b => JSON.stringify(b).includes('"img"'))) show(); });
 
 // ---- servidor propio: Claude por /api/resumir, descarga directa
 async function pedir(body, opts) {

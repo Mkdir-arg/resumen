@@ -211,6 +211,13 @@
         const ax = cx - w / 2 - 5;
         pushRows([[{ x: cx - w / 2, runs, ref: { o: b, k: 'conn', b, blist: blocks } }]], ctx.itemX, null, b.arrow === false ? [] : [{ r0: 0, arrow: true, path: [['M', ax, -0.3], ['L', ax, 0.85]] }]);
         ctx.pendingConn = cx;
+      } else if (b.img != null) {
+        // imagen del material: debajo del texto, con tamaño que entre en la hoja
+        ctx.pendingConn = null;
+        const im = IMAGES[b.img], left = sh(Math.min(ctx.itemX + lv(18), W * 0.4));
+        const maxW = Math.min(W - left, Number(b.w) || 340 * Math.max(scale, 0.6)), maxH = Number(b.w) ? 420 : 250;
+        const nw = im ? im.w * 0.75 : 160, nh = im ? im.h * 0.75 : 40, k = Math.min(1, maxW / nw, maxH / nh);
+        ctx.lines.push({ type: 'img', id: b.img, left, w: nw * k, h: nh * k, missing: !im });
       } else if (b.gap != null) {
         for (let i = 0; i < (b.gap || 1); i++) ctx.lines.push({ type: 'p', left: ctx.itemX, runs: [] });
       } else if (Array.isArray(b.grid)) {
@@ -302,7 +309,15 @@
     const jc = l.align === 'center' ? '<w:jc w:val="center"/>' : '';
     return `<w:p><w:pPr>${num}<w:spacing w:after="0" w:line="259" w:lineRule="auto"/>${ind}${jc}</w:pPr>${DRAW && l.marks ? l.marks.map(markXml).join('') : ''}${(l.runs || []).map(r => runXml(r, l.sz)).join('')}</w:p>`;
   }
-  const linesXml = lines => lines.map(l => l.type === 'tbl' ? tblXml(l) : pXml(l)).join('');
+  let IMAGES = {}, usedImgs = [];
+  function imgXml(l) {
+    const im = IMAGES[l.id];
+    if (!im || !im.bytes) return '';
+    let k = usedImgs.indexOf(l.id); if (k < 0) k = usedImgs.push(l.id) - 1;
+    const E = 12700, cx = Math.round(l.w * E), cy = Math.round(l.h * E), id = 900 + shapeId++;
+    return `<w:p><w:pPr><w:spacing w:after="0"/><w:ind w:left="${Math.round(l.left * 20)}"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="Immagine ${l.id}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="img${l.id}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdImg${k}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+  }
+  const linesXml = lines => lines.map(l => l.type === 'tbl' ? tblXml(l) : l.type === 'img' ? imgXml(l) : pXml(l)).join('');
   function tblXml(t) {
     const cw_ = Math.round(t.colW * 20), n = t.n;
     const cell = inner => `<w:tc><w:tcPr><w:tcW w:w="${cw_}" w:type="dxa"/></w:tcPr>${inner || '<w:p/>'}</w:tc>`;
@@ -329,15 +344,16 @@
   const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="wps"';
   function useProfile(p) { P = PROFILES[p] || PROFILES.calibri; }
   function buildDocx(JSZip, blocks, prof, opts) {
-    useProfile(prof); shapeId = 1; DRAW = !(opts && opts.marks === false);
+    useProfile(prof); shapeId = 1; DRAW = !(opts && opts.marks === false); IMAGES = (opts && opts.images) || {}; usedImgs = [];
     const reg = registry();
     const lines = layout(blocks, contentW() - 10, 1, reg, true);
     const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${linesXml(lines)}<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720" w:header="708" w:footer="708" w:gutter="${P.gutter}"/><w:cols w:space="708"/></w:sectPr></w:body></w:document>`;
     const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${NS}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${P.font}" w:hAnsi="${P.font}" w:eastAsia="${P.font}" w:cs="Times New Roman"/><w:sz w:val="${P.pt * 2}"/><w:szCs w:val="${P.pt * 2}"/><w:lang w:val="it-IT" w:eastAsia="en-US" w:bidi="ar-SA"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="259" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style></w:styles>`;
     const z = new JSZip();
-    z.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/></Types>');
+    z.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/></Types>');
     z.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
-    z.file('word/_rels/document.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/></Relationships>');
+    z.file('word/_rels/document.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/>' + usedImgs.map((id, k) => `<Relationship Id="rIdImg${k}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/img${k}.${IMAGES[id].ext === 'png' ? 'png' : 'jpeg'}"/>`).join('') + '</Relationships>');
+    usedImgs.forEach((id, k) => z.file(`word/media/img${k}.${IMAGES[id].ext === 'png' ? 'png' : 'jpeg'}`, IMAGES[id].bytes));
     z.file('word/document.xml', doc);
     z.file('word/styles.xml', styles);
     z.file('word/numbering.xml', numberingXml(reg));
@@ -356,7 +372,7 @@
     return `<svg class="mk-svg" style="left:${x0}pt;top:${y0}pt;width:${w}pt;height:${h}pt" viewBox="0 0 ${w} ${h}"><path d="${d}" fill="none" stroke="#3a3a3a" stroke-width=".75" stroke-linecap="round"/>${head}</svg>`;
   }
   function previewHtml(blocks, prof, opts) {
-    useProfile(prof); DRAW = !(opts && opts.marks === false);
+    useProfile(prof); DRAW = !(opts && opts.marks === false); IMAGES = (opts && opts.images) || {};
     const reg = registry();
     const lines = layout(blocks, contentW() - 10, 1, reg, true);
     const counters = {};
@@ -371,6 +387,7 @@
     };
     const bi = l => (l.bi != null && l.bi >= 0 ? ` data-bi="${l.bi}"` : '');
     const render = ls => ls.map(l => {
+      if (l.type === 'img') { const im = IMAGES[l.id]; return `<div class="ln im"${bi(l)} style="padding-left:${l.left}pt">${im && im.src ? `<img alt="Imagen ${l.id}" src="${im.src}" style="width:${l.w}pt;height:${l.h}pt">` : `<span class="imx">imagen ${esc(String(l.id))} no disponible</span>`}</div>`; }
       if (l.type === 'tbl') {
         const head = l.header ? `<tr>${l.header.map((h, hi) => `<th data-r="${rid(l.headRefs[hi])}">${runsH(refd(parseInline(h), l.headRefs[hi]))}</th>`).join('')}</tr>` : '';
         return `<table class="bx"${bi(l)} style="margin-left:${l.ind}pt;width:${l.colW * l.n}pt">${head}${l.rows.map((r, ri) => `<tr>${r.map((c, ci) => { const rf = l.cellRefs && l.cellRefs[ri] && l.cellRefs[ri][ci]; return `<td style="width:${l.colW}pt"${rf ? ` data-r="${rid(rf)}"` : ''}>${render(c) || '&#8203;'}</td>`; }).join('')}</tr>`).join('')}</table>`;
@@ -385,7 +402,7 @@
     useProfile(prof);
     const out = [];
     const walk = ls => ls.forEach(l => {
-      if (l.type === 'tbl') return l.rows.forEach(r => r.forEach(walk));
+      if (l.type === 'img') return; if (l.type === 'tbl') return l.rows.forEach(r => r.forEach(walk));
       let x = l.left, cur = null;
       for (const r of l.runs || []) {
         const w = width([r]);
