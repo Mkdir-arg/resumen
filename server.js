@@ -21,10 +21,10 @@ function authed(req) {
   return mac.length === good.length && crypto.timingSafeEqual(Buffer.from(mac), Buffer.from(good));
 }
 function json(res, code, obj, headers) { res.writeHead(code, { 'Content-Type': 'application/json', ...headers }); res.end(JSON.stringify(obj)); }
-function readBody(req) {
+function readBody(req, max) {
   return new Promise((ok, bad) => {
     let n = 0; const parts = [];
-    req.on('data', c => { n += c.length; if (n > MAX_BODY) { bad(Object.assign(new Error('demasiado grande'), { code: 413 })); req.destroy(); } else parts.push(c); });
+    req.on('data', c => { n += c.length; if (n > (max || MAX_BODY)) { bad(Object.assign(new Error('demasiado grande'), { code: 413 })); req.destroy(); } else parts.push(c); });
     req.on('end', () => { try { ok(JSON.parse(Buffer.concat(parts).toString('utf8') || '{}')); } catch (e) { bad(Object.assign(e, { code: 400 })); } });
     req.on('error', bad);
   });
@@ -153,6 +153,61 @@ async function resumir(req, res) {
   res.end(stop === 'max_tokens' ? '\n{"__truncated":true}\n' : '');
 }
 
+// ---- resúmenes guardados: un archivo por resumen en DATA_DIR (en Railway, un volumen montado en /data)
+const DATA = process.env.DATA_DIR || (fs.existsSync('/data') ? '/data' : path.join(__dirname, 'data'));
+const PERSISTE = !!process.env.DATA_DIR || fs.existsSync('/data');
+const RDIR = path.join(DATA, 'resumenes');
+try { fs.mkdirSync(RDIR, { recursive: true }); } catch (e) { console.error('No se pudo crear', RDIR, e.message); }
+const idOk = id => /^[a-f0-9]{12}$/.test(id);
+const rfile = (id, ext) => path.join(RDIR, id + (ext || '.json'));
+const leer = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return null; } };
+const escribir = (f, o) => { const tmp = f + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(o)); fs.renameSync(tmp, f); };
+const MAXV = 30;
+const resumenCorto = r => ({ id: r.id, titulo: r.titulo, materia: r.materia, creado: r.creado, actualizado: r.actualizado, partes: (r.blocks || []).length, versiones: (r.versiones || []).length });
+function aplicarCambios(r, b) {
+  if (typeof b.titulo === 'string') r.titulo = clip(b.titulo.trim(), 200) || r.titulo;
+  if (typeof b.materia === 'string' && MATERIA[b.materia]) r.materia = b.materia;
+  if (typeof b.material === 'string') r.material = clip(b.material, 600000);
+  if (Array.isArray(b.blocks)) r.blocks = b.blocks;
+  if (typeof b.version === 'string') {                                // guardar una versión con nombre
+    (r.versiones = r.versiones || []).push({ en: Date.now(), nombre: clip(b.version.trim(), 80) || 'Versión', blocks: r.blocks || [] });
+    if (r.versiones.length > MAXV) r.versiones.splice(0, r.versiones.length - MAXV);
+  }
+  r.actualizado = Date.now();
+}
+async function guardados(req, res, url) {
+  const seg = url.pathname.split('/').filter(Boolean).slice(2), id = seg[0], sub = seg[1];   // /api/resumenes/:id/:sub
+  if (!id) {
+    if (req.method === 'GET') {
+      const lista = fs.readdirSync(RDIR).filter(f => /^[a-f0-9]{12}\.json$/.test(f)).map(f => leer(path.join(RDIR, f))).filter(Boolean).map(resumenCorto).sort((a, b) => b.actualizado - a.actualizado);
+      return json(res, 200, { resumenes: lista, persiste: PERSISTE });
+    }
+    if (req.method === 'POST') {
+      const b = await readBody(req, 8 * 1024 * 1024), now = Date.now();
+      const r = { id: crypto.randomBytes(6).toString('hex'), titulo: 'Resumen sin título', materia: 'clinica', creado: now, actualizado: now, blocks: [], material: '', versiones: [] };
+      aplicarCambios(r, b); escribir(rfile(r.id), r); return json(res, 200, resumenCorto(r));
+    }
+    return json(res, 405, { error: 'no' });
+  }
+  if (!idOk(id)) return json(res, 400, { error: 'Identificador inválido.' });
+  if (sub === 'imgs') {
+    if (req.method === 'GET') { const f = rfile(id, '.imgs.json'); if (!fs.existsSync(f)) return json(res, 200, {}); res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return fs.createReadStream(f).pipe(res); }
+    if (req.method === 'PUT') { if (!fs.existsSync(rfile(id))) return json(res, 404, { error: 'No existe.' }); const b = await readBody(req, 40 * 1024 * 1024); escribir(rfile(id, '.imgs.json'), b && typeof b === 'object' ? b : {}); return json(res, 200, { ok: true }); }
+    return json(res, 405, { error: 'no' });
+  }
+  const r = leer(rfile(id)); if (!r) return json(res, 404, { error: 'Ese resumen ya no existe.' });
+  if (req.method === 'GET') return json(res, 200, Object.assign({}, r, { versiones: (r.versiones || []).map((x, i) => ({ n: i, en: x.en, nombre: x.nombre, partes: (x.blocks || []).length })) }));
+  if (req.method === 'PUT') { const b = await readBody(req, 8 * 1024 * 1024); aplicarCambios(r, b); escribir(rfile(id), r); return json(res, 200, resumenCorto(r)); }
+  if (req.method === 'POST' && sub === 'restaurar') {                  // volver a una versión (la actual queda guardada como versión)
+    const b = await readBody(req), ver = (r.versiones || [])[b.n | 0]; if (!ver) return json(res, 404, { error: 'Esa versión no existe.' });
+    r.versiones.push({ en: Date.now(), nombre: 'Antes de volver a "' + ver.nombre + '"', blocks: r.blocks || [] }); if (r.versiones.length > MAXV) r.versiones.shift();
+    r.blocks = JSON.parse(JSON.stringify(ver.blocks || [])); r.actualizado = Date.now(); escribir(rfile(id), r); return json(res, 200, { blocks: r.blocks });
+  }
+  if (req.method === 'DELETE') { for (const e of ['.json', '.imgs.json']) { try { fs.unlinkSync(rfile(id, e)); } catch (e2) { } } return json(res, 200, { ok: true }); }
+  return json(res, 405, { error: 'no' });
+}
+const RFILE = path.join(DATA, 'reglas.json');
+
 http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
@@ -165,11 +220,21 @@ http.createServer(async (req, res) => {
       const exp = Date.now() + 30 * 864e5;
       return json(res, 200, { ok: true }, { 'Set-Cookie': `rv=${sign(exp)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${30 * 86400}${req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}` });
     }
+    if (url.pathname.startsWith('/api/resumenes') || url.pathname === '/api/reglas') {
+      if (!authed(req)) return json(res, 401, { error: 'Hay que entrar con la contraseña.' });
+      if (url.pathname === '/api/reglas') {
+        if (req.method === 'GET') return json(res, 200, { reglas: (leer(RFILE) || {}).reglas || [] });
+        if (req.method === 'PUT') { const b = await readBody(req); escribir(RFILE, { reglas: reglasLista(b) }); return json(res, 200, { ok: true }); }
+        return json(res, 405, { error: 'no' });
+      }
+      return await guardados(req, res, url);
+    }
     if (url.pathname === '/api/resumir' && req.method === 'POST') {
       if (!authed(req)) return json(res, 401, { error: 'Hay que entrar con la contraseña.' });
       return await resumir(req, res);
     }
     if (req.method !== 'GET') return json(res, 405, { error: 'no' });
+    if (url.pathname.startsWith('/api/')) return json(res, 404, { error: 'no' });
     const rel = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
     const file = path.normalize(path.join(PUB, rel));
     if (!file.startsWith(PUB + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); return res.end('No encontrado'); }
@@ -179,4 +244,4 @@ http.createServer(async (req, res) => {
     console.error(e);
     if (!res.headersSent) json(res, e.code === 413 ? 413 : e.code === 400 ? 400 : 500, { error: e.code === 413 ? 'El material es demasiado grande para procesarlo de una vez.' : 'Error del servidor.' }); else res.end();
   }
-}).listen(PORT, () => console.log(`Riassunti Verónica en puerto ${PORT} · modelo ${MODEL}`));
+}).listen(PORT, () => console.log(`Riassunti Verónica en puerto ${PORT} · modelo ${MODEL} · datos en ${DATA}${PERSISTE ? '' : ' (NO persistente: falta el volumen)'}`));

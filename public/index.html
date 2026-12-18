@@ -21,7 +21,22 @@ button,input,textarea,select{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:18px max(3vw,16px) 4px}
 .top h1{margin:0;font:700 clamp(28px,3.4vw,38px)/1.05 Kalam,cursive;color:var(--pen)}
-.top p{margin:0;color:var(--mute);font-size:15px}
+.top .ib{min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:8px;align-self:center}
+.top .tt{font-weight:700;align-self:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:40ch}.top .gs{font-size:13px;color:var(--mute);align-self:center}
+.home{padding:10px max(3vw,16px) 40px;display:grid;gap:18px;max-width:1240px}
+.hh{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.hh h2{margin:0;font-size:26px}.hh p{margin:2px 0 0;color:var(--mute)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:8px;cursor:pointer;text-align:left;position:relative;transition:border-color .15s,box-shadow .15s}
+.card:hover,.card:focus-visible{border-color:var(--pen);box-shadow:0 8px 24px rgba(0,0,0,.08);outline:0}
+.card h3{margin:0;font-size:17px;line-height:1.25;padding-right:34px;overflow-wrap:anywhere}
+.card .m{display:inline-block;background:var(--soft);color:var(--pen);border-radius:99px;padding:2px 10px;font-size:13px;font-weight:600;justify-self:start}
+.card .d{color:var(--mute);font-size:14px}
+.card .x{position:absolute;top:10px;right:10px;border:0;background:none;color:var(--mute);cursor:pointer;min-width:34px;min-height:34px;border-radius:8px;font-size:14px}
+.card .x:hover{background:var(--soft);color:var(--err)}.card .x.seguro{background:var(--err);color:#fff;padding:0 10px}
+.nada{color:var(--mute);font:400 20px/1.4 Kalam,cursive;text-align:center;padding:50px 0}
+.aviso{margin:0;background:color-mix(in srgb,var(--err) 12%,transparent);border-radius:10px;padding:10px 14px;font-size:14px}
+.vers{display:grid;gap:4px;max-height:240px;overflow-y:auto}.vers button{display:flex;justify-content:space-between;gap:10px;min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:transparent;cursor:pointer;text-align:left;align-items:center}.vers button:hover{border-color:var(--pen);background:var(--soft)}.vers em{color:var(--mute);font-style:normal;font-size:13px;white-space:nowrap}
 .wrap{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:20px;padding:12px max(3vw,16px) 28px;align-items:start}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:6px 18px 16px;position:sticky;top:12px}
@@ -68,9 +83,19 @@ details .in{display:grid;gap:10px;padding-top:6px}
 </form></div>
 <header class="top">
   <h1>Riassunti · stile Verónica</h1>
-  <p>Del material de estudio a la hoja lista para imprimir.</p>
+  <button class="ib" id="volver" hidden><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10H4M9 5l-5 5 5 5"/></svg>Mis resúmenes</button>
+  <span class="tt" id="tituloact"></span><span class="gs" id="guardado" role="status"></span>
 </header>
-<main class="wrap">
+<section class="home" id="home" hidden>
+  <div class="hh">
+    <div><h2>Hola, Verónica</h2><p>Elegí un resumen para seguir trabajando, o empezá uno nuevo.</p></div>
+    <button class="btn" id="nuevo"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>Nuevo resumen</button>
+  </div>
+  <p class="aviso" id="aviso" hidden>El servidor todavía no tiene disco propio: los resúmenes guardados se pueden perder cuando se actualiza la app.</p>
+  <div class="cards" id="cards"></div>
+  <p class="nada" id="nada" hidden>Todavía no hay resúmenes guardados. Tocá “Nuevo resumen” para hacer el primero.</p>
+</section>
+<main class="wrap" id="work" hidden>
   <section class="panel" aria-label="Armar el resumen">
     <div class="paso">
       <h2><i>1</i>Subí el material</h2>
@@ -104,7 +129,7 @@ details .in{display:grid;gap:10px;padding-top:6px}
       <div class="status" id="status" role="status"></div>
       <details class="estilo" id="estilo" hidden></details>
     </div>
-    <p class="note">Versión 1.3</p>
+    <p class="note">Versión 1.4</p>
   </section>
 
   <style>
@@ -199,8 +224,13 @@ details .in{display:grid;gap:10px;padding-top:6px}
     <div class="hbar">
       <button class="ib" id="addbtn" aria-haspopup="true" aria-expanded="false" disabled><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg><span class="t">Agregar</span></button>
       <button class="ib" id="undo" disabled><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h8a4 4 0 0 1 0 8H8M4 8l3-3M4 8l3 3"/></svg><span class="t">Deshacer</span></button>
+      <button class="ib" id="verbtn" aria-haspopup="true" aria-expanded="false" disabled><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/></svg><span class="t">Versiones</span></button>
       <span class="sp"></span>
       <button class="ib pri" id="dl" disabled><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10M6 9l4 4 4-4M4 16h12"/></svg>Descargar Word</button>
+      <div class="menu" id="vermenu" hidden style="left:auto;right:0">
+        <div><h3>Guardar esta versión</h3><div class="er2"><input id="vernombre" placeholder="Nombre (ej. antes de cambiar la tabla)" aria-label="Nombre de la versión"><button class="ib" id="verok" type="button">Guardar</button></div></div>
+        <div><h3>Volver a una versión</h3><div class="vers" id="vers"></div><p class="don" id="versnada">Todavía no hay versiones guardadas.</p></div>
+      </div>
       <div class="menu" id="addmenu" hidden>
         <div><h3>Texto</h3><div class="opts" id="addtxt"><button class="opt" data-k="item">Punto</button><button class="opt" data-k="tree">Renglón</button><button class="opt" data-k="section">Título de sección</button><button class="opt" data-k="conn">Conector</button></div></div>
         <div><h3>Tabla</h3><div class="gp" id="gridpick"></div><div class="glab" id="gridlab">Elegí el tamaño</div></div>
@@ -490,7 +520,69 @@ function etiqueta(b) {
   const t = b.title || b.section || b.heading || b.conn || (b.item != null && firstText(b.item)) || (b.tree != null && firstText(b.tree)) || (b.box && 'recuadro ' + (b.box[0] && b.box[0].title || '')) || (b.grid && `tabla ${Math.max(...b.grid.map(r => r.length))}×${b.grid.length}`) || (b.img != null && 'imagen ' + b.img) || (b.gap && 'línea vacía') || '';
   return String(t).replace(/\*\*|__/g, '').slice(0, 40);
 }
-function guardar() { try { localStorage.setItem('rv-last', JSON.stringify(blocks)); } catch (e) { } }
+// ---- resumen actual: se guarda solo en el servidor (y una copia en este navegador)
+let actual = null, gT = 0, guardando = Promise.resolve();
+const api = async (url, method, body) => { const r = await fetch(url, { method: method || 'GET', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined }); if (r.status === 401) { pedirClave(); throw { auth: true, message: 'Entrá con la contraseña.' }; } if (!r.ok) { let m = 'Error del servidor.'; try { m = (await r.json()).error || m; } catch (e) { } throw { message: m }; } return r.json(); };
+const tituloDe = () => String((blocks.find(b => b.title) || {}).title || $('titulo').value || 'Resumen sin título').replace(/\*\*|__/g, '').replace(/:\s*$/, '').trim().slice(0, 120);
+const marcaG = t => { $('guardado').textContent = t; };
+async function guardarYa(version) {
+  clearTimeout(gT); if (!blocks.length && !actual) return;
+  guardando = guardando.then(async () => {
+    try {
+      const datos = { titulo: tituloDe(), materia: $('materia').value, blocks: compacto() }; if (version) datos.version = version;
+      if (!actual) { datos.material = material; actual = (await api('/api/resumenes', 'POST', datos)).id; subirImgs(); }
+      else await api('/api/resumenes/' + actual, 'PUT', datos);
+      $('tituloact').textContent = datos.titulo; marcaG('Guardado'); $('verbtn').disabled = false;
+    } catch (e) { marcaG('Sin guardar: ' + ((e && e.message) || 'sin conexión')); }
+  });
+  return guardando;
+}
+function guardar() { try { localStorage.setItem('rv-copia', JSON.stringify({ id: actual, blocks })); } catch (e) { } if (!blocks.length && !actual) return; marcaG('Guardando…'); clearTimeout(gT); gT = setTimeout(() => guardarYa(), 1200); }
+function subirImgs() { if (!actual) return; const o = {}; for (const [k, v] of Object.entries(imgs)) o[k] = { w: v.w, h: v.h, ext: v.ext, src: v.src }; api('/api/resumenes/' + actual + '/imgs', 'PUT', o).catch(() => { }); }
+const bytesDe = src => { const bin = atob(String(src).split(',')[1] || ''), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+const MAT = { clinica: 'Psicología clínica', farmaco: 'Farmacología', sviluppo: 'Psicología del desarrollo' };
+const fecha = ms => { const d = new Date(ms), hoy = new Date(); const h = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === hoy.toDateString() ? 'hoy ' + h : d.toLocaleDateString([], { day: 'numeric', month: 'short' }) + ' ' + h; };
+function vista(v) { $('home').hidden = v !== 'home'; $('work').hidden = v !== 'work'; $('volver').hidden = v !== 'work'; if (v !== 'work') { $('tituloact').textContent = ''; marcaG(''); } window.scrollTo(0, 0); if (v === 'work') requestAnimationFrame(fit); }
+async function irHome() {
+  if (busy) return; cerrarEd(); await guardarYa(); vista('home');
+  try {
+    // un resumen hecho antes de que existiera el listado, que quedó solo en este navegador: se sube una vez
+    try { const viejo = JSON.parse(localStorage.getItem('rv-last') || 'null'); if (Array.isArray(viejo) && viejo.length) { await api('/api/resumenes', 'POST', { titulo: String((viejo.find(b => b.title) || {}).title || 'Resumen recuperado'), blocks: viejo, version: 'Recuperado de este navegador' }); } localStorage.removeItem('rv-last'); } catch (e) { }
+    const r = await api('/api/resumenes'), box = $('cards'); box.innerHTML = ''; $('aviso').hidden = r.persiste; $('nada').hidden = r.resumenes.length > 0;
+    for (const x of r.resumenes) {
+      const c = document.createElement('div'); c.className = 'card'; c.tabIndex = 0; c.setAttribute('role', 'button');
+      const h3 = document.createElement('h3'); h3.textContent = x.titulo; const m = document.createElement('span'); m.className = 'm'; m.textContent = MAT[x.materia] || x.materia;
+      const d = document.createElement('span'); d.className = 'd'; d.textContent = `Editado ${fecha(x.actualizado)} · ${x.versiones} ${x.versiones === 1 ? 'versión' : 'versiones'}`;
+      const del = document.createElement('button'); del.className = 'x'; del.type = 'button'; del.textContent = '✕'; del.setAttribute('aria-label', 'Eliminar ' + x.titulo);
+      del.onclick = async e => { e.stopPropagation(); if (!del.classList.contains('seguro')) { del.classList.add('seguro'); del.textContent = '¿Eliminar?'; setTimeout(() => { del.classList.remove('seguro'); del.textContent = '✕'; }, 4000); return; } try { await api('/api/resumenes/' + x.id, 'DELETE'); c.remove(); $('nada').hidden = !!$('cards').children.length; } catch (e2) { } };
+      c.onclick = () => abrir(x.id); c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir(x.id); } };
+      c.append(h3, m, d, del); box.append(c);
+    }
+  } catch (e) { if (!(e && e.auth)) { $('nada').hidden = false; $('nada').textContent = 'No se pudo cargar el listado: ' + ((e && e.message) || 'sin conexión'); } }
+}
+function limpiarTrabajo() { blocks = []; sel = []; fsel = []; varios = false; pila.length = 0; charla.length = 0; material = ''; imgs = {}; imgN = 0; imgVistas.clear(); files.length = 0; renderFiles(); $('msgs').innerHTML = ''; $('titulo').value = ''; $('extra').value = ''; $('paste').value = ''; status(''); prog(0); pintarImgs(); }
+function nuevo() { actual = null; limpiarTrabajo(); $('verbtn').disabled = true; vista('work'); show(); }
+async function abrir(id) {
+  try {
+    const r = await api('/api/resumenes/' + id); limpiarTrabajo(); actual = r.id; blocks = r.blocks || []; material = r.material || ''; if (MAT[r.materia]) $('materia').value = r.materia;
+    $('tituloact').textContent = r.titulo; marcaG('Guardado'); $('verbtn').disabled = false; vista('work'); show();
+    api('/api/resumenes/' + id + '/imgs').then(o => { if (actual !== id) return; imgs = {}; for (const [k, v] of Object.entries(o || {})) imgs[k] = Object.assign({}, v, { bytes: bytesDe(v.src) }); imgN = Math.max(0, ...Object.keys(imgs).map(Number)); pintarImgs(); show(); }).catch(() => { });
+  } catch (e) { if (!(e && e.auth)) { $('nada').hidden = false; $('nada').textContent = (e && e.message) || 'No se pudo abrir.'; } }
+}
+$('volver').onclick = irHome; $('nuevo').onclick = nuevo;
+// versiones
+const cerrarVer = () => { $('vermenu').hidden = true; $('verbtn').setAttribute('aria-expanded', 'false'); };
+$('vermenu').onclick = e => e.stopPropagation();
+$('verbtn').onclick = async e => {
+  e.stopPropagation(); cerrarMenu(); const m = $('vermenu'); if (!m.hidden) return cerrarVer(); m.hidden = false; $('verbtn').setAttribute('aria-expanded', 'true');
+  try { await guardarYa(); const r = await api('/api/resumenes/' + actual), box = $('vers'); box.innerHTML = ''; $('versnada').hidden = r.versiones.length > 0;
+    for (const v of [...r.versiones].reverse()) { const b = document.createElement('button'); b.type = 'button'; const a = document.createElement('span'); a.textContent = v.nombre; const f = document.createElement('em'); f.textContent = fecha(v.en); b.append(a, f);
+      b.onclick = async () => { try { cerrarEd(); const x = await api('/api/resumenes/' + actual + '/restaurar', 'POST', { n: v.n }); pila.push(JSON.stringify(blocks)); blocks = x.blocks; sel = []; fsel = []; cerrarVer(); show(); marcaG('Guardado'); } catch (e2) { } }; box.append(b); }
+  } catch (e2) { }
+};
+$('verok').onclick = async () => { cerrarEd(); await guardarYa($('vernombre').value.trim() || 'Versión guardada a mano'); $('vernombre').value = ''; cerrarVer(); marcaG('Versión guardada'); };
+$('vernombre').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('verok').click(); } };
+document.addEventListener('click', cerrarVer);
 function cambio(fn) { cerrarEd(); pila.push(JSON.stringify(blocks)); if (pila.length > 40) pila.shift(); fn(); guardar(); show(); }
 $('out').onclick = e => e.stopPropagation();
 $('out').onmousedown = e => {
@@ -655,9 +747,10 @@ $('bcm').onclick = () => tabla(b => { if (b.box.length > 1) b.box.pop(); });
 $('addtxt').onclick = e => { const k = e.target.dataset.k; if (!k) return; insertar(k === 'item' ? { item: { t: '…' }, mark: 'dash' } : k === 'tree' ? { tree: { t: '…' } } : k === 'section' ? { section: 'TITOLO:' } : { conn: 'quindi' }); };
 
 // ---- reglas de Verónica: valen para los próximos resúmenes; se editan acá o por el chat
-let reglas = []; try { const g = JSON.parse(localStorage.getItem('rv-reglas') || '[]'); if (Array.isArray(g)) reglas = g.filter(x => typeof x === 'string'); } catch (e) { }
+let reglasListas = false, reglas = []; try { const g = JSON.parse(localStorage.getItem('rv-reglas') || '[]'); if (Array.isArray(g)) reglas = g.filter(x => typeof x === 'string'); } catch (e) { }
 function pintarReglas() {
   try { localStorage.setItem('rv-reglas', JSON.stringify(reglas)); } catch (e) { }
+  if (reglasListas) fetch('/api/reglas', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reglas }) }).catch(() => { });
   $('reglassum').textContent = `Reglas de Verónica (${reglas.length})`; const ol = $('reglas'); ol.innerHTML = '';
   reglas.forEach((t, i) => { const li = document.createElement('li'); li.textContent = t; const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', 'Quitar la regla ' + (i + 1)); x.onclick = () => { reglas.splice(i, 1); pintarReglas(); }; li.append(x); ol.append(li); });
 }
@@ -709,7 +802,7 @@ $('go').onclick = async () => {
     let text = ''; imgs = {}; imgN = 0; imgVistas.clear();
     for (const f of files) text += `\n\n=== ${f.name} ===\n` + await extract(f);
     if ($('paste').value.trim()) text += '\n\n' + $('paste').value.trim();
-    text = text.replace(/[ \t]+\n/g, '\n').trim(); guardarImgs(); pintarImgs(); material = text; pila.length = 0; sel = []; varios = false;
+    text = text.replace(/[ \t]+\n/g, '\n').trim(); pintarImgs(); material = text; pila.length = 0; sel = []; varios = false;
     if (text.split(/\s+/).length < 30) throw { message: 'No encontré texto en el material (¿es un PDF escaneado?).' };
     const materia = $('materia').value, titulo = $('titulo').value.trim(), extra = $('extra').value.trim();
     // 1) mapa del material
@@ -743,7 +836,7 @@ $('go').onclick = async () => {
     }
     prog(1);
     if (!blocks.length) throw { message: 'Claude no devolvió un resumen con el formato esperado. Probá de nuevo.' };
-    guardar();
+    await guardarYa('Generado por Claude'); subirImgs();
     status('Listo' + (agregados ? ` (la revisión agregó ${agregados} ${agregados > 1 ? "líneas que faltaban" : "línea que faltaba"})` : '') + '. Revisá la hoja y descargá el Word.', 'ok');
   } catch (e) {
     const m = e && e.code === 'rate_limited' ? 'Demasiados pedidos seguidos: esperá un minuto y probá de nuevo.' : (e && e.message) || 'Algo falló al procesar.';
@@ -762,8 +855,6 @@ $('dl').onclick = async () => {
 };
 
 // ---- último resumen guardado en este navegador
-try { const last = JSON.parse(localStorage.getItem('rv-last') || 'null'); if (Array.isArray(last) && last.length) { blocks = last; show(); status('Último resumen hecho en este equipo.'); } } catch (e) { }
-cargarImgs().then(x => { imgs = x || {}; imgN = Math.max(0, ...Object.keys(imgs).map(Number)); pintarImgs(); if (blocks.some(b => JSON.stringify(b).includes('"img"'))) show(); });
 
 // ---- servidor propio: Claude por /api/resumir, descarga directa
 async function pedir(body, opts) {
@@ -776,20 +867,25 @@ async function pedir(body, opts) {
   return { text: text.replace('{"__truncated":true}', ''), truncated };
 }
 downloads = { save: async ({ filename, data }) => { const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } };
+async function entrar() {
+  sample = pedir; ready();
+  try { const r = await api('/api/reglas'); if (Array.isArray(r.reglas) && (r.reglas.length || !reglas.length)) reglas = r.reglas; reglasListas = true; pintarReglas(); } catch (e) { reglasListas = true; }
+  if ($('work').hidden) irHome();
+}
 function pedirClave() { $('login').hidden = false; $('clave').focus(); }
 $('loginf').onsubmit = async e => {
   e.preventDefault(); $('lmsg').textContent = '';
   try {
     const r = await fetch('/api/entrar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clave: $('clave').value }) });
     if (!r.ok) { $('lmsg').textContent = (await r.json()).error || 'No se pudo entrar.'; return; }
-    $('login').hidden = true; $('clave').value = ''; sample = pedir; ready(); show();
+    $('login').hidden = true; $('clave').value = ''; entrar();
   } catch (err) { $('lmsg').textContent = 'No se pudo conectar con el servidor.'; }
 };
 (async () => {
   try {
     const st = await (await fetch('/api/estado')).json();
     if (!st.listo) status('El servidor todavía no está configurado (falta la clave de API o la contraseña).', 'err');
-    if (st.ok) { sample = pedir; ready(); show(); } else pedirClave();
+    if (st.ok) entrar(); else pedirClave();
   } catch (e) { status('No se pudo conectar con el servidor.', 'err'); }
 })();
 }

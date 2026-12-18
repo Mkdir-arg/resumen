@@ -8,12 +8,16 @@ Convierte material de estudio (PDF, Word, PowerPoint o texto) en un resumen en W
 | `ANTHROPIC_API_KEY` | sí | Clave de la API de Claude |
 | `APP_PASSWORD` | sí | Contraseña para entrar a la app |
 | `MODEL` | no | Modelo (por defecto `claude-opus-5-5`) |
+| `DATA_DIR` | no | Carpeta donde se guardan los resúmenes. Por defecto `/data` si existe (volumen de Railway) |
 
 ## Correr
 ```
 npm start        # Node 18 o superior, sin dependencias
 ```
 Railway detecta `package.json` y usa `npm start`; el puerto sale de `PORT`.
+
+## Guardado
+Los resúmenes, sus versiones, sus imágenes y las reglas de Verónica se guardan como archivos en `DATA_DIR`. En Railway hay que montar un volumen en `/data`; sin volumen se pierden en cada despliegue.
 
 ## Cómo procesa
 1. **Lectura con estructura**: del PDF, Word o PowerPoint se conservan títulos (`## `), listas y tablas.
