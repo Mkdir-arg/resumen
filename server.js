@@ -205,6 +205,8 @@ const leer = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch
 const escribir = (f, o) => { const tmp = f + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(o)); fs.renameSync(tmp, f); };
 const MAXV = 30;
 const resumenCorto = r => ({ id: r.id, titulo: r.titulo, materia: r.materia, creado: r.creado, actualizado: r.actualizado, partes: (r.blocks || []).length, versiones: (r.versiones || []).length });
+// comienzo de la hoja, para dibujar la miniatura del inicio
+const vistaDe = r => { const v = (r.blocks || []).filter(b => b && typeof b === 'object' && b.img == null).slice(0, 18); while (v.length && JSON.stringify(v).length > 9000) v.pop(); return v; };
 // ---- aprender de Verónica: qué cambió ella respecto de lo que había hecho la app
 const DE_LA_APP = ['Generado por Claude', 'Con las reglas aplicadas'];
 const baseDe = r => r.base || ((r.versiones || []).filter(v => DE_LA_APP.includes(v.nombre)).pop() || {}).blocks || null;
@@ -244,7 +246,7 @@ async function guardados(req, res, url) {
   const seg = url.pathname.split('/').filter(Boolean).slice(2), id = seg[0], sub = seg[1];   // /api/resumenes/:id/:sub
   if (!id) {
     if (req.method === 'GET') {
-      const lista = fs.readdirSync(RDIR).filter(f => /^[a-f0-9]{12}\.json$/.test(f)).map(f => leer(path.join(RDIR, f))).filter(Boolean).map(resumenCorto).sort((a, b) => b.actualizado - a.actualizado);
+      const lista = fs.readdirSync(RDIR).filter(f => /^[a-f0-9]{12}\.json$/.test(f)).map(f => leer(path.join(RDIR, f))).filter(Boolean).map(r => Object.assign(resumenCorto(r), { vista: vistaDe(r) })).sort((a, b) => b.actualizado - a.actualizado);
       return json(res, 200, { resumenes: lista, persiste: PERSISTE });
     }
     if (req.method === 'POST') {
