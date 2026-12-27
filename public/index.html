@@ -132,7 +132,7 @@ details .in{display:grid;gap:10px;padding-top:6px}
       <div class="status" id="status" role="status"></div>
       <details class="estilo" id="estilo" hidden></details>
     </div>
-    <p class="note">Versión 1.5</p>
+    <p class="note">Versión 1.5.1</p>
   </section>
 
   <style>
@@ -751,7 +751,7 @@ $('gfm').onclick = () => tabla(b => { if (b.grid.length > 1) b.grid.pop(); });
 $('gcm').onclick = () => tabla(b => { const n = ancho(b.grid); if (n > 1) b.grid.forEach(r => { r.length = Math.min(r.length, n - 1); }); });
 $('bc').onclick = () => tabla(b => b.box.push({ title: 'TITOLO', blocks: [{ tree: { t: '…' } }] }));
 $('bcm').onclick = () => tabla(b => { if (b.box.length > 1) b.box.pop(); });
-$('addtxt').onclick = e => { const k = e.target.dataset.k; if (!k) return; insertar(k === 'item' ? { item: { t: '…' }, mark: 'dash' } : k === 'tree' ? { tree: { t: '…' } } : k === 'section' ? { section: 'TITOLO:' } : { conn: 'quindi' }); };
+$('addtxt').onclick = e => { const k = e.target.dataset.k; if (!k) return; insertar(k === 'section' && modoTitulos() !== 'sopra' ? { section: 'TITOLO:', [modoTitulos()]: true } : k === 'item' ? { item: { t: '…' }, mark: 'dash' } : k === 'tree' ? { tree: { t: '…' } } : k === 'section' ? { section: 'TITOLO:' } : { conn: 'quindi' }); };
 
 // ---- reglas de Verónica: valen para los próximos resúmenes; se editan acá o por el chat
 // La lista que vale es la del servidor: cada cambio se manda, se confirma y recién ahí se muestra como guardado.
@@ -798,21 +798,22 @@ function entenderReglas() {
   })();
 }
 // el programa pone los títulos donde dice la regla: no depende de que Claude se acuerde
-function ponerTitulos(bs, lato) {
+function ponerTitulos(bs, modo) {
   for (const b of bs || []) {
     if (!b || typeof b !== 'object') continue;
-    if (b.title != null || b.section != null || b.heading != null) { if (lato) b.lato = true; else delete b.lato; }
-    if (Array.isArray(b.box)) b.box.forEach(c => c && ponerTitulos(c.blocks, lato));
-    if (Array.isArray(b.grid)) b.grid.forEach(r => Array.isArray(r) && r.forEach(c => c && typeof c === 'object' && ponerTitulos(c.blocks, lato)));
+    if (b.title != null || b.section != null || b.heading != null) { delete b.lato; if (modo !== 'margine') delete b.margine; else if (!b.margine) { b.margine = true; delete b.dx; } if (modo === 'lato') b.lato = true; }
+    if (Array.isArray(b.box)) b.box.forEach(c => c && ponerTitulos(c.blocks, modo));
+    if (Array.isArray(b.grid)) b.grid.forEach(r => Array.isArray(r) && r.forEach(c => c && typeof c === 'object' && ponerTitulos(c.blocks, modo)));
   }
   return bs;
 }
+const modoTitulos = () => { const j = JSON.stringify(blocks); return j.includes('"margine":true') ? 'margine' : j.includes('"lato":true') ? 'lato' : 'sopra'; };
 const palabras = bs => JSON.stringify(bs).split(/[^\p{L}\p{N}]+/u).length;
 const numeradas = () => compacto().map((b, k) => `${k + 1}: ${JSON.stringify(b)}`).join('\n');
 // aplica las reglas al resumen abierto: títulos primero, después Claude controla regla por regla
 async function cumplirReglas() {
-  if (!reglas.length) { ponerTitulos(blocks, false); return ''; }
-  await entenderReglas(); if (formato) ponerTitulos(blocks, formato.titoli === 'lato'); show();
+  if (!reglas.length) { ponerTitulos(blocks, 'sopra'); return ''; }
+  await entenderReglas(); if (formato) ponerTitulos(blocks, formato.titoli); show();
   let avisos = [];
   if (!formato) avisos.push('No pude interpretar las reglas: probá "Aplicar las reglas a este resumen".');
   const mal = formato ? formato.regole.filter(x => x.tipo === 'impossibile').length : 0;
@@ -820,7 +821,7 @@ async function cumplirReglas() {
     try {
       const res = await sample({ tipo: 'controlar', materia: $('materia').value, lineas: numeradas() }, {}), ops = parseLines(res.text), r = aplicar(ops.filter(o => o.op));
       if (r.n && palabras(r.blocks) >= palabras(blocks) * .6) blocks = r.blocks; else if (r.n) avisos.push('El control quería borrar demasiado y no lo apliqué.');
-      if (formato) ponerTitulos(blocks, formato.titoli === 'lato');
+      if (formato) ponerTitulos(blocks, formato.titoli);
       control = {}; for (const c of (ops.find(o => Array.isArray(o.control)) || {}).control || []) if (c && c.n) control[c.n] = { ok: c.ok === true, nota: String(c.nota || '') };
       if (r.n && avisos.length) control = {};
       const no = Object.entries(control).filter(([n, c]) => !c.ok && !(formato && formato.regole[n - 1] && formato.regole[n - 1].tipo !== 'testo')).length;
@@ -861,11 +862,11 @@ $('chatf').onsubmit = async e => {
   try {
     const res = await sample({ tipo: 'editar', pedido, materia: $('materia').value, seleccion: sel.map(i => i + 1), fragmentos: vivos().map(f => String(f.o[f.k] || '')).filter(Boolean).slice(0, 12), historial: charla, material,
       lineas: compacto().map((b, k) => `${k + 1}: ${JSON.stringify(b)}`).join('\n') }, {});
-    const ops = parseLines(res.text), msg = (ops.find(o => o.msg) || {}).msg, r = aplicar(ops.filter(o => o.op && !o.regla)), fm = ops.find(o => o.op === 'formato' && blocks.length), habiaLato = JSON.stringify(blocks).includes('"lato":true');
+    const ops = parseLines(res.text), msg = (ops.find(o => o.msg) || {}).msg, r = aplicar(ops.filter(o => o.op && !o.regla)), fm = ops.find(o => o.op === 'formato' && blocks.length), modoAntes = modoTitulos();
     const previas = reglas.slice(); let nr = 0, fallo = false; for (const o of ops.filter(o => o.regla && typeof o.regla === 'object')) { const g = o.regla; if (await reglaOp({ op: g.op, n: g.n, texto: g.texto, antes: g.op === 'add' ? undefined : previas[(g.n | 0) - 1] || '' })) nr++; else fallo = true; }
     if (nr) $('reglasbox').open = true;
     if (fm) r.n++;
-    if (r.n) { pila.push(JSON.stringify(blocks)); blocks = ponerTitulos(r.blocks, fm ? fm.titoli === 'lato' : habiaLato); sel = []; varios = false; guardar(); }
+    if (r.n) { pila.push(JSON.stringify(blocks)); blocks = ponerTitulos(r.blocks, fm ? fm.titoli : modoAntes); sel = []; varios = false; guardar(); }
     espera.textContent = msg || (r.n || nr ? 'Listo.' : 'No pude aplicar ese cambio. ¿Podés decirlo de otra forma?');
     if (fallo) espera.textContent += ' Pero ojo: no se pudo guardar la regla. ' + $('reglasmsg').textContent;
     if (nr) entenderReglas().then(f => { const x = f && f.regole.filter(y => y.tipo === 'impossibile' && !previas.includes(reglas[y.n - 1])); if (x && x.length) burbuja('c', 'Guardé la regla, pero la app no la puede cumplir: ' + x.map(y => y.nota || reglas[y.n - 1]).join(' ')); else if (f && blocks.length && f.regole.some(y => y.tipo === 'formato' && !previas.includes(reglas[y.n - 1]))) burbuja('c', 'Para verla en este resumen, tocá “Aplicar las reglas a este resumen”.'); });
@@ -882,7 +883,7 @@ $('go').onclick = async () => {
   try {
     status('Leyendo el material…');
     let text = otra ? material : ''; if (!otra) { imgs = {}; imgN = 0; imgVistas.clear(); }
-    await entenderReglas(); const lado = !!formato && formato.titoli === 'lato';
+    await entenderReglas(); const lado = formato ? formato.titoli : 'sopra';
     for (const f of files) text += `\n\n=== ${f.name} ===\n` + await extract(f);
     if ($('paste').value.trim()) text += '\n\n' + $('paste').value.trim();
     text = text.replace(/[ \t]+\n/g, '\n').trim(); pintarImgs(); material = text; pila.length = 0; sel = []; varios = false;

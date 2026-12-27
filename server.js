@@ -94,18 +94,22 @@ ${String(b.material || '')}
 // qué puede hacer la app con cada regla: el formato lo aplica el programa, el resto lo escribe Claude y después se controla
 function msgFormato(b) {
   return `Un'app crea riassunti di studio. Verónica ha dettato le regole qui sotto (in spagnolo o italiano). Per OGNI regola decidi chi la può applicare:
-- "formato": riguarda DOVE stanno i titoli / le sezioni / le etichette rispetto al contenuto: di fianco (al lato, "al lado de la columna principal", in una colonna a sinistra) oppure sopra. La applica l'app da sola.
+- "formato": riguarda DOVE stanno i titoli / le sezioni / le etichette rispetto al contenuto: allineati al margine sinistro, di fianco in una colonna propria, oppure nella posizione normale. La applica l'app da sola.
 - "testo": riguarda contenuto, parole, abbreviazioni, lunghezza, ordine, struttura (elenchi, scala, riquadri, tabelle, connettivi, immagini, righe vuote, grassetto/sottolineato/corsivo, spostare un pezzo più a destra/sinistra).
 - "impossibile": l'app non può farlo: tipo o misura del carattere, colori, margini, misura o orientamento del foglio, forma/colore delle frecce, titoli a DESTRA del contenuto, intestazioni e numeri di pagina. Anche una regola che non si capisce.
-"titoli" vale "lato" se una regola chiede i titoli di fianco al contenuto, altrimenti "sopra". Se più regole si contraddicono, vale l'ultima.
-Rispondi SOLO con un oggetto JSON: {"titoli":"lato"|"sopra","regole":[{"n":1,"tipo":"formato"|"testo"|"impossibile","nota":"solo se impossibile: una frase breve in SPAGNOLO rioplatense, che dice cosa non si può fare"}]}
+"titoli" dice dove vanno:
+  "margine" = il titolo resta SOPRA il suo contenuto, ma spostato a sinistra, al margine, più in fuori dei trattini dell'elenco. È il caso normale quando Verónica chiede i titoli a sinistra, al margine, "al costado", "afuera", o "al lado de la columna principal" (la colonna principale è l'elenco: il titolo ne sta fuori, a sinistra). Nel dubbio scegli questo.
+  "lato" = SOLO se chiede in modo esplicito il titolo sulla STESSA RIGA del contenuto o in una colonna separata.
+  "sopra" = nessuna regola parla della posizione dei titoli.
+ Se più regole si contraddicono, vale l'ultima.
+Rispondi SOLO con un oggetto JSON: {"titoli":"margine"|"lato"|"sopra","regole":[{"n":1,"tipo":"formato"|"testo"|"impossibile","nota":"solo se impossibile: una frase breve in SPAGNOLO rioplatense, che dice cosa non si può fare"}]}
 
 REGOLE:
 ${reglasLista(b).map((t, i) => `${i + 1}. ${t}`).join('\n')}`;
 }
 function msgControlar(b) {
   return `${PROMPT}${reglasTxt(b)}\n\n${MATERIA[materia(b)]}\n\nAdesso NON devi riassumere: devi CONTROLLARE che il RIASSUNTO qui sotto rispetti le REGOLE PERSONALI, una per una, dall'inizio alla fine, e correggere dove non le rispetta.
-La posizione dei titoli (di fianco o sopra) la sistema l'app: considera quella regola rispettata e non fare niente per quella.
+La posizione dei titoli (al margine, di fianco o sopra) la sistema l'app: considera quella regola rispettata e non fare niente per quella.
 Rispondi SOLO con righe JSON, una per operazione (solo se serve):
 {"op":"replace","da":N,"a":M,"blocks":[...]}   sostituisce i blocchi da N a M (compresi)
 {"op":"insert","dopo":N,"blocks":[...]}        inserisce dopo il blocco N (0 = all'inizio)
@@ -137,7 +141,7 @@ Regole:
 - Ogni blocco può avere "dx": numero intero che lo sposta a destra (positivo) o a sinistra (negativo) a passi di circa 0,6 cm. Se Verónica chiede di spostare qualcosa a destra/sinistra, cambia "dx" e non toccare il resto. Anche un singolo nodo di un ALBERO può avere "dx" ({"t":"testo","dx":2}): sposta solo quel pezzo. Mantieni i "dx" che ci sono già.
 - REGOLE: se Verónica detta una regola per i PROSSIMI riassunti ("da ora in poi", "sempre", "mai", "d'ora in avanti", "de ahora en más", "siempre", "nunca", "la próxima vez"), salvala con una riga {"regla":{"op":"add","texto":"la regola, breve e chiara, nella sua lingua"}}. Per cambiarne una già salvata: {"regla":{"op":"edit","n":N,"texto":"..."}}; per toglierla: {"regla":{"op":"del","n":N}} (N = numero nell'elenco REGOLE PERSONALI qui sopra). Se chiede quali regole ci sono, elencale in "msg". Se la regola vale anche per il riassunto aperto, applicala anche lì con le operazioni normali.
 - Se non c'è nessun riassunto aperto, puoi solo gestire le regole o rispondere in "msg".
-- I titoli (title / section / heading) possono stare sopra il contenuto o di fianco, in una colonna a sinistra. Per cambiarlo in TUTTO il riassunto aperto usa una sola riga: {"op":"formato","titoli":"lato"} oppure {"op":"formato","titoli":"sopra"}. Non spostare i titoli in altro modo e lascia i "lato" che ci sono già.
+- I titoli (title / section / heading) possono stare nella posizione normale ("sopra"), al margine sinistro sopra il contenuto ("margine") o di fianco, sulla stessa riga ("lato"). Per cambiarlo in TUTTO il riassunto aperto usa una sola riga: {"op":"formato","titoli":"margine"}, "lato" oppure "sopra". Non spostare i titoli in altro modo e lascia i "margine" e "lato" che ci sono già.
 - Finisci sempre con una riga "msg".
 ${selTxt(b.seleccion)}${Array.isArray(b.fragmentos) && b.fragmentos.length ? `Dentro quel blocco ha selezionato solo ${b.fragmentos.length > 1 ? 'questi pezzi' : 'questo pezzo'}: ${b.fragmentos.slice(0, 12).map(t => JSON.stringify(clip(t, 120))).join(', ')}. "questo" si riferisce a ${b.fragmentos.length > 1 ? 'quei pezzi' : 'quel pezzo'}, non a tutto il blocco.\n` : ''}${hist ? `\nCONVERSAZIONE PRECEDENTE:\n${hist}\n` : ''}
 RIASSUNTO:
@@ -244,8 +248,9 @@ async function guardados(req, res, url) {
 }
 // ---- reglas de Verónica: cada cambio se hace en el servidor, con copia de seguridad e historial
 const RFILE = path.join(DATA, 'reglas.json'), RBAK = path.join(DATA, 'reglas.bak.json'), RHIST = path.join(DATA, 'reglas-historial.json');
+const FORMATOV = 2;                                                 // si cambia cómo se interpretan las reglas, se vuelven a interpretar
 const MAXR = 30, LARGOR = 400;
-function leerReglas() { const ok = x => x && Array.isArray(x.reglas); let r = leer(RFILE); if (!ok(r)) { r = leer(RBAK); if (ok(r)) console.error('reglas.json ilegible: se usa la copia'); } return ok(r) ? r : { reglas: [], formato: null }; }
+function leerReglas() { const ok = x => x && Array.isArray(x.reglas); let r = leer(RFILE); if (!ok(r)) { r = leer(RBAK); if (ok(r)) console.error('reglas.json ilegible: se usa la copia'); } return ok(r) ? { reglas: r.reglas, formato: r.formato && r.formato.v === FORMATOV ? r.formato : null } : { reglas: [], formato: null }; }
 function guardarReglas(reglas, formato) { const x = { reglas, formato: formato || null }; escribir(RFILE, x); escribir(RBAK, x); }
 function cambiarReglas(b) {
   const { reglas } = leerReglas(), l = reglas.slice(), t = String(b.texto || '').replace(/\s+/g, ' ').trim(), fin = (code, o) => [code, Object.assign({ reglas: l, persiste: PERSISTE }, o)];
@@ -283,7 +288,7 @@ http.createServer(async (req, res) => {
           if (b.op !== 'formato') return json(res, ...cambiarReglas(b));
           const g = leerReglas(); if (JSON.stringify(g.reglas) !== JSON.stringify(b.reglas)) return json(res, 409, { error: 'Las reglas cambiaron.', reglas: g.reglas });
           const f = b.formato || {}, tipos = ['formato', 'testo', 'impossibile'];
-          guardarReglas(g.reglas, { titoli: f.titoli === 'lato' ? 'lato' : 'sopra', regole: g.reglas.map((_, i) => { const x = (Array.isArray(f.regole) ? f.regole : []).find(y => y && y.n === i + 1) || {}; return { n: i + 1, tipo: tipos.includes(x.tipo) ? x.tipo : 'testo', nota: clip(x.nota, 200) }; }) });
+          guardarReglas(g.reglas, { v: FORMATOV, titoli: ['lato', 'margine'].includes(f.titoli) ? f.titoli : 'sopra', regole: g.reglas.map((_, i) => { const x = (Array.isArray(f.regole) ? f.regole : []).find(y => y && y.n === i + 1) || {}; return { n: i + 1, tipo: tipos.includes(x.tipo) ? x.tipo : 'testo', nota: clip(x.nota, 200) }; }) });
           return json(res, 200, leerReglas());
         }
         return json(res, 405, { error: 'no' });

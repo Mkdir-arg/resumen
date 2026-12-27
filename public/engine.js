@@ -136,6 +136,8 @@
 
   const refd = (runs, ref) => runs.map(r => Object.assign({}, r, { ref }));
   // títulos al costado ("lato"): los títulos van en una columna a la izquierda, a la altura de su contenido
+  // títulos al margen ("margine"): arriba de su contenido, pero más a la izquierda que los guiones
+  const esDef = t => /^\W*def(inizion[ei])?\b/i.test(String(t).replace(/\*|_/g, ''));
   const esTit = b => b && typeof b === 'object' && (b.title != null || b.section != null || b.heading != null);
   const hayLato = bs => (blocksDe(bs)).some(b => esTit(b) && b.lato === true);
   const blocksDe = bs => (Array.isArray(bs) ? bs : []).flatMap(b => !b || typeof b !== 'object' ? [] : [b].concat(Array.isArray(b.box) ? b.box.flatMap(c => blocksDe(c && c.blocks)) : [], Array.isArray(b.grid) ? b.grid.flat().flatMap(c => blocksDe(c && c.blocks)) : []));
@@ -224,10 +226,12 @@
         ctx.lines.push({ type: 'p', left: 0, runs: [] });
       } else if (b.section != null) {
         numId = null; ctx.itemX = MARK.section.text; ctx.pendingConn = null;
-        ctx.lines.push({ type: 'p', left: sh(ctx.itemX), mark: { abs: b.mark === 'dash' ? 'dash' : b.mark === 'tilde' ? 'tilde' : 'section' }, runs: refd(styled(parseInline(b.section), true, true), { o: b, k: 'section', b, blist: blocks }) });
+        const sx = b.margine ? sh(18) : sh(ctx.itemX); ctx.titX = b.margine && esDef(b.section) ? sx : null;
+        ctx.lines.push({ type: 'p', left: sx, mark: { abs: b.mark === 'dash' ? 'dash' : b.mark === 'tilde' ? 'tilde' : 'section' }, runs: refd(styled(parseInline(b.section), true, true), { o: b, k: 'section', b, blist: blocks }) });
       } else if (b.heading != null) {
         const x = ctx.itemX + lv(18) * (b.indent != null ? b.indent : 1);
-        ctx.lines.push({ type: 'p', left: sh(x), runs: refd(styled(parseInline(b.heading), b.b !== false, b.u !== false), { o: b, k: 'heading', b, blist: blocks }) });
+        const hx = b.margine ? sh(0) : sh(x); ctx.titX = b.margine && esDef(b.heading) ? hx : null;
+        ctx.lines.push({ type: 'p', left: hx, runs: refd(styled(parseInline(b.heading), b.b !== false, b.u !== false), { o: b, k: 'heading', b, blist: blocks }) });
       } else if (b.item != null) {
         const mk = MARK[b.mark] || MARK.dash;
         const mark = { abs: mk.abs };
@@ -239,8 +243,10 @@
         const raw = b.tree != null ? b.tree : b.text;
         let x = ctx.itemX + lv(18) + STEP * (b.indent || 0);
         x = afterConn(Math.min(x, W - 160), raw, b.indent != null);
+        if (ctx.titX != null) x = ctx.titX;                           // la definición va alineada con su "DEF"
+        ctx.titX = null;
         const rows = [], marks = []; place(raw, sh(x), 0, rows, W, marks, { b, blist: blocks, kind: 'root' });
-        pushRows(rows, ctx.itemX, null, marks);
+        pushRows(rows, Math.min(sh(x), ctx.itemX), null, marks);
       } else if (b.conn != null) {
         const runs = parseInline(b.conn); const w = width(runs);
         // medido en 559 conectores: van en una columna casi fija, apenas a la derecha del centro de la hoja (x≈414 de 770)
