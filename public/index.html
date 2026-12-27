@@ -27,6 +27,8 @@ button,input,textarea,select{font:inherit;color:inherit}
 .hh{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
 .hh h2{margin:0;font-size:26px}.hh p{margin:2px 0 0;color:var(--mute)}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.apr{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:10px;justify-items:start}.apr h3,.apr p{margin:0}.apr h3{font-size:17px}#aprmsg{color:var(--mute);font-size:14px}#aprlista{display:grid;gap:10px;width:100%}#aprlista:empty{display:none}
+.prop{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:6px}.prop small{color:var(--mute);font-size:13px}.prop div{display:flex;gap:8px;flex-wrap:wrap}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:8px;cursor:pointer;text-align:left;position:relative;transition:border-color .15s,box-shadow .15s}
 .card:hover,.card:focus-visible{border-color:var(--pen);box-shadow:0 8px 24px rgba(0,0,0,.08);outline:0}
 .card h3{margin:0;font-size:17px;line-height:1.25;padding-right:34px;overflow-wrap:anywhere}
@@ -93,6 +95,12 @@ details .in{display:grid;gap:10px;padding-top:6px}
     <button class="btn" id="nuevo"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>Nuevo resumen</button>
   </div>
   <p class="aviso" id="aviso" hidden>El servidor todavía no tiene disco propio: los resúmenes guardados se pueden perder cuando se actualiza la app.</p>
+  <section class="apr" id="apr" hidden aria-label="Lo que la app aprende">
+    <h3>Aprendo de tus cambios</h3>
+    <p id="aprmsg" role="status"></p>
+    <div id="aprlista"></div>
+    <button class="ib" id="aprbtn" type="button" hidden>Buscar costumbres ahora</button>
+  </section>
   <div class="cards" id="cards"></div>
   <p class="nada" id="nada" hidden>Todavía no hay resúmenes guardados. Tocá “Nuevo resumen” para hacer el primero.</p>
 </section>
@@ -132,7 +140,7 @@ details .in{display:grid;gap:10px;padding-top:6px}
       <div class="status" id="status" role="status"></div>
       <details class="estilo" id="estilo" hidden></details>
     </div>
-    <p class="note">Versión 1.5.1</p>
+    <p class="note">Versión 1.6</p>
   </section>
 
   <style>
@@ -527,6 +535,7 @@ function etiqueta(b) {
   return String(t).replace(/\*\*|__/g, '').slice(0, 40);
 }
 // ---- resumen actual: se guarda solo en el servidor (y una copia en este navegador)
+let pedidosN = [];                                                   // lo que pidió por el chat, para aprender
 let actual = null, gT = 0, guardando = Promise.resolve();
 const api = async (url, method, body) => { const r = await fetch(url, { method: method || 'GET', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined }); if (r.status === 401) { pedirClave(); throw { auth: true, message: 'Entrá con la contraseña.' }; } if (!r.ok) { let m = 'Error del servidor.'; try { m = (await r.json()).error || m; } catch (e) { } throw { message: m }; } return r.json(); };
 const tituloDe = () => String((blocks.find(b => b.title) || {}).title || $('titulo').value || 'Resumen sin título').replace(/\*\*|__/g, '').replace(/:\s*$/, '').trim().slice(0, 120);
@@ -535,7 +544,7 @@ async function guardarYa(version) {
   clearTimeout(gT); if (!blocks.length && !actual) return;
   guardando = guardando.then(async () => {
     try {
-      const datos = { titulo: tituloDe(), materia: $('materia').value, blocks: compacto() }; if (version) datos.version = version;
+      const datos = { titulo: tituloDe(), materia: $('materia').value, blocks: compacto() }; if (version) datos.version = version; const pn = pedidosN; pedidosN = []; if (pn.length) datos.pedidos = pn;
       if (version === 'Generado por Claude') datos.material = material;
       if (!actual) { datos.material = material; actual = (await api('/api/resumenes', 'POST', datos)).id; subirImgs(); }
       else await api('/api/resumenes/' + actual, 'PUT', datos);
@@ -551,7 +560,7 @@ const MAT = { clinica: 'Psicología clínica', farmaco: 'Farmacología', svilupp
 const fecha = ms => { const d = new Date(ms), hoy = new Date(); const h = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === hoy.toDateString() ? 'hoy ' + h : d.toLocaleDateString([], { day: 'numeric', month: 'short' }) + ' ' + h; };
 function vista(v) { $('home').hidden = v !== 'home'; $('work').hidden = v !== 'work'; $('volver').hidden = v !== 'work'; if (v !== 'work') { $('tituloact').textContent = ''; marcaG(''); } window.scrollTo(0, 0); if (v === 'work') requestAnimationFrame(fit); }
 async function irHome() {
-  if (busy) return; cerrarEd(); await guardarYa(); vista('home');
+  if (busy) return; cerrarEd(); await guardarYa(); vista('home'); aprender();
   try {
     // un resumen hecho antes de que existiera el listado, que quedó solo en este navegador: se sube una vez
     try { const viejo = JSON.parse(localStorage.getItem('rv-last') || 'null'); if (Array.isArray(viejo) && viejo.length) { await api('/api/resumenes', 'POST', { titulo: String((viejo.find(b => b.title) || {}).title || 'Resumen recuperado'), blocks: viejo, version: 'Recuperado de este navegador' }); } localStorage.removeItem('rv-last'); } catch (e) { }
@@ -567,7 +576,7 @@ async function irHome() {
     }
   } catch (e) { if (!(e && e.auth)) { $('nada').hidden = false; $('nada').textContent = 'No se pudo cargar el listado: ' + ((e && e.message) || 'sin conexión'); } }
 }
-function limpiarTrabajo() { blocks = []; sel = []; fsel = []; varios = false; pila.length = 0; charla.length = 0; material = ''; imgs = {}; imgN = 0; imgVistas.clear(); files.length = 0; renderFiles(); $('msgs').innerHTML = ''; $('titulo').value = ''; $('extra').value = ''; $('paste').value = ''; status(''); prog(0); pintarImgs(); }
+function limpiarTrabajo() { pedidosN = []; blocks = []; sel = []; fsel = []; varios = false; pila.length = 0; charla.length = 0; material = ''; imgs = {}; imgN = 0; imgVistas.clear(); files.length = 0; renderFiles(); $('msgs').innerHTML = ''; $('titulo').value = ''; $('extra').value = ''; $('paste').value = ''; status(''); prog(0); pintarImgs(); }
 function nuevo() { actual = null; limpiarTrabajo(); $('verbtn').disabled = true; vista('work'); show(); control = {}; pintarReglas(); }
 async function abrir(id) {
   try {
@@ -835,11 +844,40 @@ async function cumplirReglas() {
 $('reglaadd').onclick = async () => { if (await reglaOp({ op: 'add', texto: $('reglanueva').value })) { $('reglanueva').value = ''; entenderReglas(); } };
 $('reglanueva').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('reglaadd').click(); } };
 $('reglaapl').onclick = async () => {
-  if (busy || !blocks.length) return; cerrarEd(); busy = true; ready(); const antes = JSON.stringify(blocks); show(); status('Aplicando las reglas…');
+  if (busy || !blocks.length) return; cerrarEd(); busy = true; ready(); await guardarYa(); const antes = JSON.stringify(blocks); show(); status('Aplicando las reglas…');
   try { const av = await cumplirReglas(); if (JSON.stringify(blocks) !== antes) { pila.push(antes); sel = []; fsel = []; await guardarYa('Con las reglas aplicadas'); } status(av || 'Reglas aplicadas.', av ? 'err' : 'ok'); }
   catch (e) { status((e && e.message) || 'No se pudieron aplicar las reglas.', 'err'); } finally { busy = false; ready(); show(); }
 };
 pintarReglas();
+
+// ---- aprender: compara lo que hizo la app con lo que ella dejó, y propone como regla lo que se repite
+let aprE = null, aprOcup = false;
+function pintarApr(aviso) {
+  const e = aprE; $('apr').hidden = !e || !e.corregidos; if (!e) return; const L = $('aprlista'); L.innerHTML = '';
+  $('aprmsg').textContent = aviso || (aprOcup ? 'Mirando qué cambios se repiten en tus resúmenes…' : e.corregidos < e.minimo ? `Corregiste ${e.corregidos} resumen. Con ${e.minimo} o más empiezo a buscar qué cambios repetís.` : e.propuestas.length ? 'Noté que hacés esto seguido. ¿Lo hago siempre?' : e.nuevo ? 'Hay cambios nuevos para mirar.' : `Miré ${e.corregidos} resúmenes corregidos y no encontré costumbres nuevas.`);
+  $('aprbtn').hidden = !e.nuevo || aprOcup;
+  for (const p of e.propuestas) {
+    const d = document.createElement('div'); d.className = 'prop'; const t = document.createElement('b'); t.textContent = p.texto; const s = document.createElement('small'); s.textContent = [p.porque, 'Lo vi en: ' + p.en.join(', ') + '.'].filter(Boolean).join(' ');
+    const bs = document.createElement('div'); for (const [op, txt] of [['aceptar', 'Sí, hacelo siempre'], ['descartar', 'No']]) { const b = document.createElement('button'); b.type = 'button'; b.className = 'ib'; b.textContent = txt; b.onclick = () => responderApr(op, p, bs); bs.append(b); }
+    d.append(t, s, bs); L.append(d);
+  }
+}
+async function responderApr(op, p, caja) {
+  for (const b of caja.children) b.disabled = true;
+  try { aprE = await api('/api/aprender', 'POST', { op, texto: p.texto }); let av = op === 'aceptar' ? 'Listo: quedó guardada en las reglas.' : ''; if (op === 'aceptar') { recibirReglas(await api('/api/reglas')); entenderReglas().then(f => { const x = f && f.regole[reglas.indexOf(p.texto)]; if (x && x.tipo === 'impossibile') pintarApr('Guardé la regla, pero la app no la puede cumplir: ' + (x.nota || p.texto)); }); } pintarApr(av); }
+  catch (e) { if (!(e && e.auth)) { try { aprE = await api('/api/aprender'); } catch (e2) { } pintarApr((e && e.message) || 'No se pudo guardar.'); } }
+}
+async function aprender(aMano) {
+  if (aprOcup) return;
+  try {
+    aprE = await api('/api/aprender'); pintarApr();
+    if (!aprE.nuevo || !sample || (!aMano && Date.now() - aprE.en < 3600e3)) return;      // solo: como mucho una vez por hora
+    aprOcup = true; pintarApr(); const firma = aprE.firma, r = parseJson((await sample({ tipo: 'aprender' }, {})).text);
+    if (!r || !Array.isArray(r.propuestas)) throw { message: 'No pude revisar los cambios. Probá de nuevo más tarde.' };
+    aprE = await api('/api/aprender', 'POST', { op: 'propuestas', firma, propuestas: r.propuestas }); aprOcup = false; pintarApr();
+  } catch (e) { aprOcup = false; if (!(e && e.auth) && aprE) pintarApr((e && e.message) || 'No pude revisar los cambios.'); }
+}
+$('aprbtn').onclick = () => aprender(true);
 
 // ---- chat para pedir cambios
 function burbuja(de, texto) { const p = document.createElement('p'); p.className = de; p.textContent = texto; $('msgs').append(p); $('msgs').scrollTop = 1e9; return p; }
@@ -866,7 +904,7 @@ $('chatf').onsubmit = async e => {
     const previas = reglas.slice(); let nr = 0, fallo = false; for (const o of ops.filter(o => o.regla && typeof o.regla === 'object')) { const g = o.regla; if (await reglaOp({ op: g.op, n: g.n, texto: g.texto, antes: g.op === 'add' ? undefined : previas[(g.n | 0) - 1] || '' })) nr++; else fallo = true; }
     if (nr) $('reglasbox').open = true;
     if (fm) r.n++;
-    if (r.n) { pila.push(JSON.stringify(blocks)); blocks = ponerTitulos(r.blocks, fm ? fm.titoli : modoAntes); sel = []; varios = false; guardar(); }
+    if (r.n) { pedidosN.push(pedido); pila.push(JSON.stringify(blocks)); blocks = ponerTitulos(r.blocks, fm ? fm.titoli : modoAntes); sel = []; varios = false; guardar(); }
     espera.textContent = msg || (r.n || nr ? 'Listo.' : 'No pude aplicar ese cambio. ¿Podés decirlo de otra forma?');
     if (fallo) espera.textContent += ' Pero ojo: no se pudo guardar la regla. ' + $('reglasmsg').textContent;
     if (nr) entenderReglas().then(f => { const x = f && f.regole.filter(y => y.tipo === 'impossibile' && !previas.includes(reglas[y.n - 1])); if (x && x.length) burbuja('c', 'Guardé la regla, pero la app no la puede cumplir: ' + x.map(y => y.nota || reglas[y.n - 1]).join(' ')); else if (f && blocks.length && f.regole.some(y => y.tipo === 'formato' && !previas.includes(reglas[y.n - 1]))) burbuja('c', 'Para verla en este resumen, tocá “Aplicar las reglas a este resumen”.'); });
@@ -879,7 +917,8 @@ $('chatf').onsubmit = async e => {
 $('go').onclick = async () => {
   cerrarEd();
   const previos = blocks, otra = !files.length && !$('paste').value.trim() && !!material;   // reprocesar un resumen guardado: se usa su material
-  busy = true; ready(); control = {}; blocks = []; show(); prog(0.02); let agregados = 0;
+  busy = true; ready(); if (previos.length) await guardarYa();        // sus correcciones de antes también cuentan para aprender
+  control = {}; blocks = []; show(); prog(0.02); let agregados = 0;
   try {
     status('Leyendo el material…');
     let text = otra ? material : ''; if (!otra) { imgs = {}; imgN = 0; imgVistas.clear(); }
