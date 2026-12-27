@@ -65,6 +65,7 @@ details .in{display:grid;gap:10px;padding-top:6px}
 :is(.btn,.drop,.ib,.gp button,.fans button,.opt,.chips button):focus-visible{outline:3px solid color-mix(in srgb,var(--pen) 45%,transparent);outline-offset:2px}
 .status{font-size:14px;color:var(--mute);min-height:20px}.status.err{color:var(--err)}.status.ok{color:var(--ok)}
 .bar{height:6px;border-radius:9px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--pen);transition:width .3s}
+.reglas li small{display:block;font-size:12.5px;color:var(--mute)}.reglas li small.mal{color:#a33a16}
 .reglas{margin:0;padding-left:22px;display:grid;gap:6px;font-size:14px}.reglas:empty{display:none}.reglas li{padding-right:30px;position:relative}.reglas li button{position:absolute;right:0;top:-4px;border:0;background:none;color:var(--mute);cursor:pointer;min-width:28px;min-height:28px}
 .er2{display:flex;gap:6px}.er2 input{flex:1;min-height:42px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px;background:transparent;color:var(--ink)}.er2 .ib{min-height:42px;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer;font-weight:600;padding:0 12px}
 .note{font-size:13px;color:var(--mute);margin:10px 0 0}
@@ -120,6 +121,8 @@ details .in{display:grid;gap:10px;padding-top:6px}
         <ol class="reglas" id="reglas"></ol>
         <div class="er2"><input id="reglanueva" placeholder="Regla nueva para los próximos resúmenes" aria-label="Regla nueva"><button class="ib" id="reglaadd" type="button">Agregar</button></div>
         <p class="note" style="margin:0">También se pueden dictar por el chat: “de ahora en más…”.</p>
+        <p class="note" id="reglasmsg" role="status" style="margin:0"></p>
+        <button class="ib" id="reglaapl" type="button" hidden>Aplicar las reglas a este resumen</button>
       </div></details>
     </div>
     <div class="paso">
@@ -129,7 +132,7 @@ details .in{display:grid;gap:10px;padding-top:6px}
       <div class="status" id="status" role="status"></div>
       <details class="estilo" id="estilo" hidden></details>
     </div>
-    <p class="note">Versión 1.4</p>
+    <p class="note">Versión 1.5</p>
   </section>
 
   <style>
@@ -162,6 +165,8 @@ details .in{display:grid;gap:10px;padding-top:6px}
   .sheet{width:842pt;min-height:595pt;background:#fff;color:#000;padding:36pt;box-shadow:0 1px 2px rgba(0,0,0,.08),0 12px 30px rgba(0,0,0,.12);transform-origin:top left;font:11pt/1.316 Carlito,Calibri,sans-serif}
   .sheet .ln{white-space:pre;position:relative}
   .sheet .mk-svg{position:absolute;overflow:visible;pointer-events:none}
+  .sheet .lado{position:absolute;top:0;white-space:pre}
+  .sheet .lado.sel{background:rgba(35,70,201,.13)}
   .sheet .mk{position:absolute;margin-left:-18pt;font-style:normal}
   .sheet .ar{font-size:10pt}
   .sheet table.bx{border-collapse:collapse;table-layout:fixed;margin-block:0}
@@ -303,7 +308,7 @@ $('marks').onchange = () => show();
 const prof = () => $('materia').value === 'sviluppo' ? 'times' : 'calibri';
 $('materia').onchange = () => { try { localStorage.setItem('rv-materia', $('materia').value); } catch (e) { } show(); };
 try { const pv = localStorage.getItem('rv-materia'); if (pv) $('materia').value = pv; } catch (e) { }
-function ready() { $('go').disabled = busy || !sample || !(files.length || $('paste').value.trim()); $('enviar').disabled = busy || !sample; }
+function ready() { $('go').disabled = busy || !sample || !(files.length || $('paste').value.trim() || material); $('enviar').disabled = busy || !sample; }
 function status(t, cls) { $('status').textContent = t; $('status').className = 'status' + (cls ? ' ' + cls : ''); }
 function prog(p) { $('prog').style.width = Math.round(p * 100) + '%'; }
 
@@ -511,6 +516,7 @@ function show() {
   $('sobre').hidden = !on;
   const uno = on && sel.length === 1 ? blocks[sel[0]] : null, pc = $('pop').classList;
   pc.toggle('t-nodo', fr.length ? fr.length === 1 && fr[0].k === 't' : !!uno && (uno.item != null || uno.tree != null)); pc.toggle('t-grid', !!uno && Array.isArray(uno.grid)); pc.toggle('t-box', !!uno && !!uno.box);
+  $('reglaapl').hidden = !reglas.length || !blocks.length; $('reglaapl').disabled = busy;
   fit(); showEstilo(); ubicar();
 }
 function ubicar() { $('pop').hidden = !$('out').querySelector('.sel, .selx') || busy; }
@@ -530,6 +536,7 @@ async function guardarYa(version) {
   guardando = guardando.then(async () => {
     try {
       const datos = { titulo: tituloDe(), materia: $('materia').value, blocks: compacto() }; if (version) datos.version = version;
+      if (version === 'Generado por Claude') datos.material = material;
       if (!actual) { datos.material = material; actual = (await api('/api/resumenes', 'POST', datos)).id; subirImgs(); }
       else await api('/api/resumenes/' + actual, 'PUT', datos);
       $('tituloact').textContent = datos.titulo; marcaG('Guardado'); $('verbtn').disabled = false;
@@ -561,11 +568,11 @@ async function irHome() {
   } catch (e) { if (!(e && e.auth)) { $('nada').hidden = false; $('nada').textContent = 'No se pudo cargar el listado: ' + ((e && e.message) || 'sin conexión'); } }
 }
 function limpiarTrabajo() { blocks = []; sel = []; fsel = []; varios = false; pila.length = 0; charla.length = 0; material = ''; imgs = {}; imgN = 0; imgVistas.clear(); files.length = 0; renderFiles(); $('msgs').innerHTML = ''; $('titulo').value = ''; $('extra').value = ''; $('paste').value = ''; status(''); prog(0); pintarImgs(); }
-function nuevo() { actual = null; limpiarTrabajo(); $('verbtn').disabled = true; vista('work'); show(); }
+function nuevo() { actual = null; limpiarTrabajo(); $('verbtn').disabled = true; vista('work'); show(); control = {}; pintarReglas(); }
 async function abrir(id) {
   try {
-    const r = await api('/api/resumenes/' + id); limpiarTrabajo(); actual = r.id; blocks = r.blocks || []; material = r.material || ''; if (MAT[r.materia]) $('materia').value = r.materia;
-    $('tituloact').textContent = r.titulo; marcaG('Guardado'); $('verbtn').disabled = false; vista('work'); show();
+    const r = await api('/api/resumenes/' + id); limpiarTrabajo(); control = {}; actual = r.id; blocks = r.blocks || []; material = r.material || ''; if (MAT[r.materia]) $('materia').value = r.materia;
+    $('tituloact').textContent = r.titulo; marcaG('Guardado'); $('verbtn').disabled = false; vista('work'); ready(); show(); pintarReglas();
     api('/api/resumenes/' + id + '/imgs').then(o => { if (actual !== id) return; imgs = {}; for (const [k, v] of Object.entries(o || {})) imgs[k] = Object.assign({}, v, { bytes: bytesDe(v.src) }); imgN = Math.max(0, ...Object.keys(imgs).map(Number)); pintarImgs(); show(); }).catch(() => { });
   } catch (e) { if (!(e && e.auth)) { $('nada').hidden = false; $('nada').textContent = (e && e.message) || 'No se pudo abrir.'; } }
 }
@@ -747,20 +754,90 @@ $('bcm').onclick = () => tabla(b => { if (b.box.length > 1) b.box.pop(); });
 $('addtxt').onclick = e => { const k = e.target.dataset.k; if (!k) return; insertar(k === 'item' ? { item: { t: '…' }, mark: 'dash' } : k === 'tree' ? { tree: { t: '…' } } : k === 'section' ? { section: 'TITOLO:' } : { conn: 'quindi' }); };
 
 // ---- reglas de Verónica: valen para los próximos resúmenes; se editan acá o por el chat
-let reglasListas = false, reglas = []; try { const g = JSON.parse(localStorage.getItem('rv-reglas') || '[]'); if (Array.isArray(g)) reglas = g.filter(x => typeof x === 'string'); } catch (e) { }
+// La lista que vale es la del servidor: cada cambio se manda, se confirma y recién ahí se muestra como guardado.
+let reglas = [], formato = null, control = {}, reglasMal = '', entendiendo = null;
+function recibirReglas(r) { if (!r || !Array.isArray(r.reglas)) return; if (JSON.stringify(r.reglas) !== JSON.stringify(reglas)) { control = {}; formato = null; } reglas = r.reglas; if (r.formato !== undefined) formato = r.formato; if (r.persiste === false) reglasMal = 'Ojo: el servidor no tiene disco permanente, las reglas se pierden en la próxima actualización.'; pintarReglas(); }
+const msgReglas = (t, mal) => { $('reglasmsg').textContent = [t, reglasMal].filter(Boolean).join(' '); $('reglasmsg').style.color = mal || reglasMal ? '#a33a16' : ''; };
 function pintarReglas() {
-  try { localStorage.setItem('rv-reglas', JSON.stringify(reglas)); } catch (e) { }
-  if (reglasListas) fetch('/api/reglas', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reglas }) }).catch(() => { });
   $('reglassum').textContent = `Reglas de Verónica (${reglas.length})`; const ol = $('reglas'); ol.innerHTML = '';
-  reglas.forEach((t, i) => { const li = document.createElement('li'); li.textContent = t; const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', 'Quitar la regla ' + (i + 1)); x.onclick = () => { reglas.splice(i, 1); pintarReglas(); }; li.append(x); ol.append(li); });
+  reglas.forEach((t, i) => {
+    const li = document.createElement('li'); li.textContent = t;
+    const f = formato && formato.regole && formato.regole[i], c = control[i + 1], e = document.createElement('small');
+    if (f && f.tipo === 'impossibile') { e.textContent = '⚠ La app no puede hacer esto. ' + (f.nota || ''); e.className = 'mal'; }
+    else if (f && f.tipo === 'formato') e.textContent = '✓ La aplica la app siempre';
+    else if (c && !c.ok) { e.textContent = '⚠ No se cumplió en este resumen. ' + (c.nota || ''); e.className = 'mal'; }
+    else if (c) e.textContent = '✓ Controlada en este resumen';
+    else if (f) e.textContent = 'Se controla al procesar';
+    if (e.textContent) li.append(e);
+    const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', 'Quitar la regla ' + (i + 1)); x.onclick = async () => { if (await reglaOp({ op: 'del', n: i + 1, antes: t })) entenderReglas(); }; li.append(x); ol.append(li);
+  });
+  $('reglaapl').hidden = !reglas.length || !blocks.length; $('reglaapl').disabled = busy;
 }
-function reglaOp(r) {
-  if (!r || typeof r !== 'object') return 0; const n = (r.n | 0) - 1, t = String(r.texto || '').replace(/\s+/g, ' ').trim().slice(0, 400);
-  if (r.op === 'add' && t && reglas.length < 30) reglas.push(t); else if (r.op === 'edit' && reglas[n] != null && t) reglas[n] = t; else if (r.op === 'del' && reglas[n] != null) reglas.splice(n, 1); else return 0;
-  return 1;
+async function reglaOp(r) {
+  if (!r || typeof r !== 'object') return 0; msgReglas('Guardando…');
+  try {
+    const res = await fetch('/api/reglas', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op: r.op, n: r.n, texto: r.texto, antes: r.antes, reglas: r.reglas }) }), j = await res.json();
+    if (res.status === 401) { pedirClave(); throw { message: 'hay que entrar con la contraseña.' }; }
+    recibirReglas(j); if (!res.ok) { msgReglas(j.error || 'No se pudo guardar la regla.', true); return 0; }
+    msgReglas('Reglas guardadas.'); return 1;
+  } catch (e) { msgReglas('No se guardó: ' + ((e && e.message) || 'sin conexión'), true); return 0; }
 }
-$('reglaadd').onclick = () => { if (reglaOp({ op: 'add', texto: $('reglanueva').value })) { $('reglanueva').value = ''; pintarReglas(); } };
+// qué hace falta para cumplir cada regla (una vez por cada cambio en la lista; queda guardado en el servidor)
+function entenderReglas() {
+  if (!reglas.length || formato || !sample) return Promise.resolve(formato);
+  if (entendiendo) return entendiendo;
+  const l = reglas.slice();
+  return entendiendo = (async () => {
+    try {
+      const f = parseJson((await sample({ tipo: 'formato' }, {})).text); if (!f || !Array.isArray(f.regole)) throw 0;
+      const g = await api('/api/reglas', 'POST', { op: 'formato', reglas: l, formato: f }); recibirReglas(g);
+    } catch (e) { }
+    entendiendo = null;
+    if (!formato && JSON.stringify(l) !== JSON.stringify(reglas)) return entenderReglas();
+    return formato;
+  })();
+}
+// el programa pone los títulos donde dice la regla: no depende de que Claude se acuerde
+function ponerTitulos(bs, lato) {
+  for (const b of bs || []) {
+    if (!b || typeof b !== 'object') continue;
+    if (b.title != null || b.section != null || b.heading != null) { if (lato) b.lato = true; else delete b.lato; }
+    if (Array.isArray(b.box)) b.box.forEach(c => c && ponerTitulos(c.blocks, lato));
+    if (Array.isArray(b.grid)) b.grid.forEach(r => Array.isArray(r) && r.forEach(c => c && typeof c === 'object' && ponerTitulos(c.blocks, lato)));
+  }
+  return bs;
+}
+const palabras = bs => JSON.stringify(bs).split(/[^\p{L}\p{N}]+/u).length;
+const numeradas = () => compacto().map((b, k) => `${k + 1}: ${JSON.stringify(b)}`).join('\n');
+// aplica las reglas al resumen abierto: títulos primero, después Claude controla regla por regla
+async function cumplirReglas() {
+  if (!reglas.length) { ponerTitulos(blocks, false); return ''; }
+  await entenderReglas(); if (formato) ponerTitulos(blocks, formato.titoli === 'lato'); show();
+  let avisos = [];
+  if (!formato) avisos.push('No pude interpretar las reglas: probá "Aplicar las reglas a este resumen".');
+  const mal = formato ? formato.regole.filter(x => x.tipo === 'impossibile').length : 0;
+  if (!formato || formato.regole.some(x => x.tipo === 'testo')) {
+    try {
+      const res = await sample({ tipo: 'controlar', materia: $('materia').value, lineas: numeradas() }, {}), ops = parseLines(res.text), r = aplicar(ops.filter(o => o.op));
+      if (r.n && palabras(r.blocks) >= palabras(blocks) * .6) blocks = r.blocks; else if (r.n) avisos.push('El control quería borrar demasiado y no lo apliqué.');
+      if (formato) ponerTitulos(blocks, formato.titoli === 'lato');
+      control = {}; for (const c of (ops.find(o => Array.isArray(o.control)) || {}).control || []) if (c && c.n) control[c.n] = { ok: c.ok === true, nota: String(c.nota || '') };
+      if (r.n && avisos.length) control = {};
+      const no = Object.entries(control).filter(([n, c]) => !c.ok && !(formato && formato.regole[n - 1] && formato.regole[n - 1].tipo !== 'testo')).length;
+      if (!Object.keys(control).length) avisos.push('No pude terminar el control de las reglas.'); else if (no) avisos.push(`${no} ${no > 1 ? 'reglas no se cumplieron' : 'regla no se cumplió'}: mirá la lista de reglas.`);
+    } catch (e) { if (e && e.auth) throw e; avisos.push('No pude controlar las reglas.'); }
+  }
+  if (mal) avisos.push(`${mal} ${mal > 1 ? 'reglas piden' : 'regla pide'} algo que la app no puede hacer: mirá la lista de reglas.`);
+  if (avisos.length) $('reglasbox').open = true;
+  pintarReglas(); show(); return avisos.join(' ');
+}
+$('reglaadd').onclick = async () => { if (await reglaOp({ op: 'add', texto: $('reglanueva').value })) { $('reglanueva').value = ''; entenderReglas(); } };
 $('reglanueva').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('reglaadd').click(); } };
+$('reglaapl').onclick = async () => {
+  if (busy || !blocks.length) return; cerrarEd(); busy = true; ready(); const antes = JSON.stringify(blocks); show(); status('Aplicando las reglas…');
+  try { const av = await cumplirReglas(); if (JSON.stringify(blocks) !== antes) { pila.push(antes); sel = []; fsel = []; await guardarYa('Con las reglas aplicadas'); } status(av || 'Reglas aplicadas.', av ? 'err' : 'ok'); }
+  catch (e) { status((e && e.message) || 'No se pudieron aplicar las reglas.', 'err'); } finally { busy = false; ready(); show(); }
+};
 pintarReglas();
 
 // ---- chat para pedir cambios
@@ -782,12 +859,16 @@ $('chatf').onsubmit = async e => {
   e.preventDefault(); cerrarEd(); const pedido = $('pedido').value.trim(); if (!pedido || busy || !sample) return;
   busy = true; ready(); show(); $('pedido').value = ''; burbuja('v', pedido); const espera = burbuja('c', '…');
   try {
-    const res = await sample({ tipo: 'editar', pedido, materia: $('materia').value, seleccion: sel.map(i => i + 1), fragmentos: vivos().map(f => String(f.o[f.k] || '')).filter(Boolean).slice(0, 12), reglas, historial: charla, material,
+    const res = await sample({ tipo: 'editar', pedido, materia: $('materia').value, seleccion: sel.map(i => i + 1), fragmentos: vivos().map(f => String(f.o[f.k] || '')).filter(Boolean).slice(0, 12), historial: charla, material,
       lineas: compacto().map((b, k) => `${k + 1}: ${JSON.stringify(b)}`).join('\n') }, {});
-    const ops = parseLines(res.text), msg = (ops.find(o => o.msg) || {}).msg, nr = ops.filter(o => o.regla).reduce((n, o) => n + reglaOp(o.regla), 0), r = aplicar(ops.filter(o => o.op && !o.regla));
-    if (nr) { pintarReglas(); $('reglasbox').open = true; }
-    if (r.n) { pila.push(JSON.stringify(blocks)); blocks = r.blocks; sel = []; varios = false; guardar(); }
+    const ops = parseLines(res.text), msg = (ops.find(o => o.msg) || {}).msg, r = aplicar(ops.filter(o => o.op && !o.regla)), fm = ops.find(o => o.op === 'formato' && blocks.length), habiaLato = JSON.stringify(blocks).includes('"lato":true');
+    const previas = reglas.slice(); let nr = 0, fallo = false; for (const o of ops.filter(o => o.regla && typeof o.regla === 'object')) { const g = o.regla; if (await reglaOp({ op: g.op, n: g.n, texto: g.texto, antes: g.op === 'add' ? undefined : previas[(g.n | 0) - 1] || '' })) nr++; else fallo = true; }
+    if (nr) $('reglasbox').open = true;
+    if (fm) r.n++;
+    if (r.n) { pila.push(JSON.stringify(blocks)); blocks = ponerTitulos(r.blocks, fm ? fm.titoli === 'lato' : habiaLato); sel = []; varios = false; guardar(); }
     espera.textContent = msg || (r.n || nr ? 'Listo.' : 'No pude aplicar ese cambio. ¿Podés decirlo de otra forma?');
+    if (fallo) espera.textContent += ' Pero ojo: no se pudo guardar la regla. ' + $('reglasmsg').textContent;
+    if (nr) entenderReglas().then(f => { const x = f && f.regole.filter(y => y.tipo === 'impossibile' && !previas.includes(reglas[y.n - 1])); if (x && x.length) burbuja('c', 'Guardé la regla, pero la app no la puede cumplir: ' + x.map(y => y.nota || reglas[y.n - 1]).join(' ')); else if (f && blocks.length && f.regole.some(y => y.tipo === 'formato' && !previas.includes(reglas[y.n - 1]))) burbuja('c', 'Para verla en este resumen, tocá “Aplicar las reglas a este resumen”.'); });
     charla.push({ de: 'v', texto: pedido }, { de: 'c', texto: espera.textContent });
   } catch (err) { espera.textContent = (err && err.message) || 'Algo falló. Probá de nuevo.'; }
   finally { busy = false; ready(); show(); }
@@ -796,10 +877,12 @@ $('chatf').onsubmit = async e => {
 
 $('go').onclick = async () => {
   cerrarEd();
-  busy = true; ready(); blocks = []; show(); prog(0.02); let agregados = 0;
+  const previos = blocks, otra = !files.length && !$('paste').value.trim() && !!material;   // reprocesar un resumen guardado: se usa su material
+  busy = true; ready(); control = {}; blocks = []; show(); prog(0.02); let agregados = 0;
   try {
     status('Leyendo el material…');
-    let text = ''; imgs = {}; imgN = 0; imgVistas.clear();
+    let text = otra ? material : ''; if (!otra) { imgs = {}; imgN = 0; imgVistas.clear(); }
+    await entenderReglas(); const lado = !!formato && formato.titoli === 'lato';
     for (const f of files) text += `\n\n=== ${f.name} ===\n` + await extract(f);
     if ($('paste').value.trim()) text += '\n\n' + $('paste').value.trim();
     text = text.replace(/[ \t]+\n/g, '\n').trim(); pintarImgs(); material = text; pila.length = 0; sel = []; varios = false;
@@ -815,12 +898,12 @@ $('go').onclick = async () => {
     for (let i = 0; i < parts.length; i++) {
       // 2) resumen de la parte
       status(parts.length > 1 ? `Resumiendo parte ${i + 1} de ${parts.length}…` : 'Resumiendo…');
-      const base = blocks.slice(), req = { material: parts[i].text, parte: i + 1, total: parts.length, titulo: titulo || (mapa && mapa.titolo) || '', extra, materia, mapa: mapaTxt, secciones: parts[i].ns, reglas };
+      const base = blocks.slice(), req = { material: parts[i].text, parte: i + 1, total: parts.length, titulo: titulo || (mapa && mapa.titolo) || '', extra, materia, mapa: mapaTxt, secciones: parts[i].ns };
       const res = await sample({ tipo: 'resumir', ...req }, {
-        onText: ({ text }) => { const nb = parseLines(text); if (nb.length) { blocks = base.concat(nb); show(); } prog((i * 2 + Math.min(.95, text.length / 22000)) / steps); }
+        onText: ({ text }) => { const nb = parseLines(text); if (nb.length) { blocks = base.concat(ponerTitulos(nb, lado)); show(); } prog((i * 2 + Math.min(.95, text.length / 22000)) / steps); }
       });
       let nuevos = parseLines(res.text);
-      blocks = base.concat(nuevos); show();
+      ponerTitulos(nuevos, lado); blocks = base.concat(nuevos); show();
       if (res.truncated) status('La respuesta se cortó: puede faltar el final de esta parte.', 'err');
       // 3) revisión: agrega lo que falte de esta parte
       if (nuevos.length && $('revisar').checked) {
@@ -829,17 +912,18 @@ $('go').onclick = async () => {
           const rev = await sample({ tipo: 'revisar', ...req, lineas: nuevos.map((b, k) => `${k + 1}: ${JSON.stringify(b)}`).join('\n') }, {});
           const adds = parseLines(rev.text).filter(a => Number.isInteger(a.dopo) && Array.isArray(a.blocks)).sort((a, b) => b.dopo - a.dopo);
           for (const a of adds) nuevos.splice(Math.max(0, Math.min(nuevos.length, a.dopo)), 0, ...a.blocks);
-          if (adds.length) { blocks = base.concat(nuevos); show(); agregados += adds.reduce((n, a) => n + a.blocks.length, 0); }
+          if (adds.length) { ponerTitulos(nuevos, lado); blocks = base.concat(nuevos); show(); agregados += adds.reduce((n, a) => n + a.blocks.length, 0); }
         } catch (e) { if (e && e.auth) throw e; }
       }
       prog((i * 2 + 2) / steps);
     }
-    prog(1);
     if (!blocks.length) throw { message: 'Claude no devolvió un resumen con el formato esperado. Probá de nuevo.' };
-    await guardarYa('Generado por Claude'); subirImgs();
-    status('Listo' + (agregados ? ` (la revisión agregó ${agregados} ${agregados > 1 ? "líneas que faltaban" : "línea que faltaba"})` : '') + '. Revisá la hoja y descargá el Word.', 'ok');
+    let avisoR = ''; if (reglas.length) { status('Controlando que se cumplan las reglas…'); avisoR = await cumplirReglas(); }
+    prog(1); await guardarYa('Generado por Claude'); subirImgs();
+    status('Listo' + (agregados ? ` (la revisión agregó ${agregados} ${agregados > 1 ? "líneas que faltaban" : "línea que faltaba"})` : '') + '. Revisá la hoja y descargá el Word.' + (avisoR ? ' ' + avisoR : ''), avisoR ? 'err' : 'ok');
   } catch (e) {
     const m = e && e.code === 'rate_limited' ? 'Demasiados pedidos seguidos: esperá un minuto y probá de nuevo.' : (e && e.message) || 'Algo falló al procesar.';
+    if (!blocks.length && previos.length) blocks = previos;            // si falla, no se pierde lo que había
     status(m, 'err'); prog(0);
   } finally { busy = false; ready(); show(); }
 };
@@ -869,7 +953,14 @@ async function pedir(body, opts) {
 downloads = { save: async ({ filename, data }) => { const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } };
 async function entrar() {
   sample = pedir; ready();
-  try { const r = await api('/api/reglas'); if (Array.isArray(r.reglas) && (r.reglas.length || !reglas.length)) reglas = r.reglas; reglasListas = true; pintarReglas(); } catch (e) { reglasListas = true; }
+  try {
+    let r = await api('/api/reglas'); recibirReglas(r);
+    // reglas que quedaron solo en este navegador (versión 1.4): se suben una vez si el servidor no tiene ninguna
+    let v = []; try { v = JSON.parse(localStorage.getItem('rv-reglas') || '[]'); } catch (e) { }
+    let sube = true; if (!reglas.length && Array.isArray(v) && v.length) sube = await reglaOp({ op: 'importar', reglas: v });
+    if (sube) try { localStorage.removeItem('rv-reglas'); } catch (e) { }
+    msgReglas(''); entenderReglas();
+  } catch (e) { msgReglas('No se pudieron cargar las reglas: recargá la página.', true); }
   if ($('work').hidden) irHome();
 }
 function pedirClave() { $('login').hidden = false; $('clave').focus(); }

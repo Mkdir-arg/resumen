@@ -51,7 +51,10 @@ function ejemplos(m) {
 }
 const clip = (v, n) => String(v || '').slice(0, n);
 const reglasLista = b => (Array.isArray(b.reglas) ? b.reglas : []).filter(x => typeof x === 'string' && x.trim()).slice(0, 30).map(x => clip(x.replace(/\s+/g, ' ').trim(), 400));
-const reglasTxt = b => { const r = reglasLista(b); return r.length ? `\n\nREGOLE PERSONALI DI VERÓNICA (le ha dettate lei: hanno la precedenza su tutto, anche sugli esempi; possono essere scritte in spagnolo):\n${r.map((t, i) => `${i + 1}. ${t}`).join('\n')}` : ''; };
+const reglasTxt = b => { const r = reglasLista(b); return r.length ? `\n\nREGOLE PERSONALI DI VERÓNICA (le ha dettate lei: hanno la precedenza su TUTTO il resto — anche sulle regole fisse, sugli esempi e sulle abitudini descritte sopra: se si contraddicono, vale la regola personale; possono essere scritte in spagnolo):\n${r.map((t, i) => `${i + 1}. ${t}`).join('\n')}` : ''; };
+
+// las reglas se repiten al final del pedido: en el medio de un texto tan largo se pierden
+const reglasFin = b => { const r = reglasLista(b); return r.length ? `\n\nPRIMA DI RISPONDERE, ricorda le REGOLE PERSONALI DI VERÓNICA e rispettale in OGNI riga (la posizione dei titoli la sistema l'app da sola):\n${r.map((t, i) => `${i + 1}. ${t}`).join('\n')}` : ''; };
 
 function msgResumir(b) {
   const m = materia(b), parte = Math.max(1, b.parte | 0), total = Math.max(1, b.total | 0), titulo = clip(b.titulo, 200), extra = clip(b.extra, 1000);
@@ -60,7 +63,7 @@ function msgResumir(b) {
     ? (titulo ? `Il titolo del riassunto è: ${titulo}` : 'Scegli tu il titolo dal materiale.')
     : `Questa è la parte ${parte} di ${total} dello stesso materiale: continua il riassunto SENZA riga "title".`;
   const mapa = b.mapa ? `\n\nMAPPA DI TUTTO IL MATERIALE (per orientarti: non ripetere ciò che appartiene ad altre parti, non saltare i concetti di questa parte):\n${clip(b.mapa, 12000)}` : '';
-  return `${PROMPT}\n\n${ejemplos(m)}${reglasTxt(b)}\n\n${MATERIA[m]}\n${head}${secc}${extra ? `\nIndicazioni extra: ${extra}` : ''}${mapa}\n\nMATERIALE (righe che iniziano con "## " sono titoli del materiale, "- " sono elenchi):\n"""\n${String(b.material || '')}\n"""`;
+  return `${PROMPT}\n\n${ejemplos(m)}${reglasTxt(b)}\n\n${MATERIA[m]}\n${head}${secc}${extra ? `\nIndicazioni extra: ${extra}` : ''}${mapa}\n\nMATERIALE (righe che iniziano con "## " sono titoli del materiale, "- " sono elenchi):\n"""\n${String(b.material || '')}\n"""${reglasFin(b)}`;
 }
 function msgMapa(b) {
   return `Leggi tutto il MATERIALE di studio qui sotto e fanne la mappa per poi riassumerlo. Rispondi SOLO con un oggetto JSON, senza altro testo:
@@ -86,7 +89,35 @@ ${clip(b.lineas, 120000)}
 MATERIALE:
 """
 ${String(b.material || '')}
-"""`;
+"""${reglasFin(b)}`;
+}
+// qué puede hacer la app con cada regla: el formato lo aplica el programa, el resto lo escribe Claude y después se controla
+function msgFormato(b) {
+  return `Un'app crea riassunti di studio. Verónica ha dettato le regole qui sotto (in spagnolo o italiano). Per OGNI regola decidi chi la può applicare:
+- "formato": riguarda DOVE stanno i titoli / le sezioni / le etichette rispetto al contenuto: di fianco (al lato, "al lado de la columna principal", in una colonna a sinistra) oppure sopra. La applica l'app da sola.
+- "testo": riguarda contenuto, parole, abbreviazioni, lunghezza, ordine, struttura (elenchi, scala, riquadri, tabelle, connettivi, immagini, righe vuote, grassetto/sottolineato/corsivo, spostare un pezzo più a destra/sinistra).
+- "impossibile": l'app non può farlo: tipo o misura del carattere, colori, margini, misura o orientamento del foglio, forma/colore delle frecce, titoli a DESTRA del contenuto, intestazioni e numeri di pagina. Anche una regola che non si capisce.
+"titoli" vale "lato" se una regola chiede i titoli di fianco al contenuto, altrimenti "sopra". Se più regole si contraddicono, vale l'ultima.
+Rispondi SOLO con un oggetto JSON: {"titoli":"lato"|"sopra","regole":[{"n":1,"tipo":"formato"|"testo"|"impossibile","nota":"solo se impossibile: una frase breve in SPAGNOLO rioplatense, che dice cosa non si può fare"}]}
+
+REGOLE:
+${reglasLista(b).map((t, i) => `${i + 1}. ${t}`).join('\n')}`;
+}
+function msgControlar(b) {
+  return `${PROMPT}${reglasTxt(b)}\n\n${MATERIA[materia(b)]}\n\nAdesso NON devi riassumere: devi CONTROLLARE che il RIASSUNTO qui sotto rispetti le REGOLE PERSONALI, una per una, dall'inizio alla fine, e correggere dove non le rispetta.
+La posizione dei titoli (di fianco o sopra) la sistema l'app: considera quella regola rispettata e non fare niente per quella.
+Rispondi SOLO con righe JSON, una per operazione (solo se serve):
+{"op":"replace","da":N,"a":M,"blocks":[...]}   sostituisce i blocchi da N a M (compresi)
+{"op":"insert","dopo":N,"blocks":[...]}        inserisce dopo il blocco N (0 = all'inizio)
+{"op":"delete","da":N,"a":M}                   cancella i blocchi da N a M
+{"op":"move","da":N,"a":M,"dopo":K}            sposta i blocchi N..M dopo il blocco K
+e alla fine, SEMPRE, una riga con l'esito di ogni regola:
+{"control":[{"n":1,"ok":true,"nota":""}]}
+"ok" è true se alla fine (dopo le tue correzioni) la regola è rispettata o non si applica a questo riassunto; false se non riesci a rispettarla, e allora "nota" dice perché in una frase breve in spagnolo rioplatense.
+- I numeri sono sempre quelli della numerazione qui sotto. Tocca solo i blocchi che non rispettano una regola. Non togliere e non inventare contenuti.
+
+RIASSUNTO:
+${clip(b.lineas, 200000)}${reglasFin(b)}`;
 }
 const selTxt = x => { const a = (Array.isArray(x) ? x : [x]).map(n => n | 0).filter(n => n > 0).slice(0, 60); return a.length ? `\nVerónica ha selezionato ${a.length > 1 ? 'i blocchi ' + a.join(', ') : 'il blocco ' + a[0]}: "questo", "questi", "qui", "la tabella", ecc. si riferiscono a ${a.length > 1 ? 'quei blocchi' : 'quel blocco'}.\n` : ''; };
 function msgEditar(b) {
@@ -106,6 +137,7 @@ Regole:
 - Ogni blocco può avere "dx": numero intero che lo sposta a destra (positivo) o a sinistra (negativo) a passi di circa 0,6 cm. Se Verónica chiede di spostare qualcosa a destra/sinistra, cambia "dx" e non toccare il resto. Anche un singolo nodo di un ALBERO può avere "dx" ({"t":"testo","dx":2}): sposta solo quel pezzo. Mantieni i "dx" che ci sono già.
 - REGOLE: se Verónica detta una regola per i PROSSIMI riassunti ("da ora in poi", "sempre", "mai", "d'ora in avanti", "de ahora en más", "siempre", "nunca", "la próxima vez"), salvala con una riga {"regla":{"op":"add","texto":"la regola, breve e chiara, nella sua lingua"}}. Per cambiarne una già salvata: {"regla":{"op":"edit","n":N,"texto":"..."}}; per toglierla: {"regla":{"op":"del","n":N}} (N = numero nell'elenco REGOLE PERSONALI qui sopra). Se chiede quali regole ci sono, elencale in "msg". Se la regola vale anche per il riassunto aperto, applicala anche lì con le operazioni normali.
 - Se non c'è nessun riassunto aperto, puoi solo gestire le regole o rispondere in "msg".
+- I titoli (title / section / heading) possono stare sopra il contenuto o di fianco, in una colonna a sinistra. Per cambiarlo in TUTTO il riassunto aperto usa una sola riga: {"op":"formato","titoli":"lato"} oppure {"op":"formato","titoli":"sopra"}. Non spostare i titoli in altro modo e lascia i "lato" che ci sono già.
 - Finisci sempre con una riga "msg".
 ${selTxt(b.seleccion)}${Array.isArray(b.fragmentos) && b.fragmentos.length ? `Dentro quel blocco ha selezionato solo ${b.fragmentos.length > 1 ? 'questi pezzi' : 'questo pezzo'}: ${b.fragmentos.slice(0, 12).map(t => JSON.stringify(clip(t, 120))).join(', ')}. "questo" si riferisce a ${b.fragmentos.length > 1 ? 'quei pezzi' : 'quel pezzo'}, non a tutto il blocco.\n` : ''}${hist ? `\nCONVERSAZIONE PRECEDENTE:\n${hist}\n` : ''}
 RIASSUNTO:
@@ -118,13 +150,17 @@ const TIPOS = {
   resumir: { msg: msgResumir, max: 16000 },
   mapa: { msg: msgMapa, max: 6000 },
   revisar: { msg: msgRevisar, max: 8000 },
+  controlar: { msg: msgControlar, max: 16000, lineas: true },
+  formato: { msg: msgFormato, max: 3000, reglas: true },
 };
 
 async function resumir(req, res) {
   if (!API_KEY) return json(res, 500, { error: 'Falta configurar ANTHROPIC_API_KEY en el servidor.' });
   if (limited('r|' + ip(req), 150, 3600e3)) return json(res, 429, { error: 'Demasiados pedidos: esperá un rato.' });
   const b = await readBody(req), tipo = TIPOS[b.tipo] || TIPOS.resumir;
-  if (tipo.sinMaterial ? !String(b.pedido || '').trim() : String(b.material || '').trim().split(/\s+/).length < 30) return json(res, 400, { error: tipo.sinMaterial ? 'Pedido vacío.' : 'Material vacío.' });
+  b.reglas = leerReglas().reglas;                                   // siempre las guardadas en el servidor, no las de una pestaña vieja
+  if (tipo.reglas || tipo.lineas) { if (!b.reglas.length || (tipo.lineas && !String(b.lineas || '').trim())) return json(res, 400, { error: 'No hay reglas para controlar.' }); }
+  else if (tipo.sinMaterial ? !String(b.pedido || '').trim() : String(b.material || '').trim().split(/\s+/).length < 30) return json(res, 400, { error: tipo.sinMaterial ? 'Pedido vacío.' : 'Material vacío.' });
   const ac = new AbortController(); res.on('close', () => ac.abort());
   const up = await fetch(API_URL, {
     method: 'POST', signal: ac.signal,
@@ -206,7 +242,25 @@ async function guardados(req, res, url) {
   if (req.method === 'DELETE') { for (const e of ['.json', '.imgs.json']) { try { fs.unlinkSync(rfile(id, e)); } catch (e2) { } } return json(res, 200, { ok: true }); }
   return json(res, 405, { error: 'no' });
 }
-const RFILE = path.join(DATA, 'reglas.json');
+// ---- reglas de Verónica: cada cambio se hace en el servidor, con copia de seguridad e historial
+const RFILE = path.join(DATA, 'reglas.json'), RBAK = path.join(DATA, 'reglas.bak.json'), RHIST = path.join(DATA, 'reglas-historial.json');
+const MAXR = 30, LARGOR = 400;
+function leerReglas() { const ok = x => x && Array.isArray(x.reglas); let r = leer(RFILE); if (!ok(r)) { r = leer(RBAK); if (ok(r)) console.error('reglas.json ilegible: se usa la copia'); } return ok(r) ? r : { reglas: [], formato: null }; }
+function guardarReglas(reglas, formato) { const x = { reglas, formato: formato || null }; escribir(RFILE, x); escribir(RBAK, x); }
+function cambiarReglas(b) {
+  const { reglas } = leerReglas(), l = reglas.slice(), t = String(b.texto || '').replace(/\s+/g, ' ').trim(), fin = (code, o) => [code, Object.assign({ reglas: l, persiste: PERSISTE }, o)];
+  if ((b.op === 'add' || b.op === 'edit') && !t) return fin(400, { error: 'La regla está vacía.' });
+  if (t.length > LARGOR) return fin(400, { error: `La regla es muy larga (máximo ${LARGOR} letras). Partila en dos.` });
+  let i = (b.n | 0) - 1;
+  if (b.op === 'edit' || b.op === 'del') { if (typeof b.antes === 'string' && l[i] !== b.antes) i = l.indexOf(b.antes); if (l[i] == null) return fin(409, { error: 'Esa regla ya no estaba: actualicé la lista.' }); }
+  if (b.op === 'add') { if (l.includes(t)) return fin(200, {}); if (l.length >= MAXR) return fin(400, { error: `Ya hay ${MAXR} reglas: borrá alguna para agregar otra.` }); l.push(t); }
+  else if (b.op === 'edit') l[i] = t; else if (b.op === 'del') l.splice(i, 1);
+  else if (b.op === 'importar') { if (l.length) return fin(200, {}); l.push(...reglasLista(b)); }
+  else return fin(400, { error: 'Pedido inválido.' });
+  guardarReglas(l);
+  const h = leer(RHIST) || []; h.push({ en: Date.now(), op: b.op, antes: reglas, despues: l }); escribir(RHIST, h.slice(-100));
+  return fin(200, {});
+}
 
 http.createServer(async (req, res) => {
   try {
@@ -223,8 +277,15 @@ http.createServer(async (req, res) => {
     if (url.pathname.startsWith('/api/resumenes') || url.pathname === '/api/reglas') {
       if (!authed(req)) return json(res, 401, { error: 'Hay que entrar con la contraseña.' });
       if (url.pathname === '/api/reglas') {
-        if (req.method === 'GET') return json(res, 200, { reglas: (leer(RFILE) || {}).reglas || [] });
-        if (req.method === 'PUT') { const b = await readBody(req); escribir(RFILE, { reglas: reglasLista(b) }); return json(res, 200, { ok: true }); }
+        if (req.method === 'GET') return json(res, 200, Object.assign({ persiste: PERSISTE }, leerReglas()));
+        if (req.method === 'POST') {
+          const b = await readBody(req);
+          if (b.op !== 'formato') return json(res, ...cambiarReglas(b));
+          const g = leerReglas(); if (JSON.stringify(g.reglas) !== JSON.stringify(b.reglas)) return json(res, 409, { error: 'Las reglas cambiaron.', reglas: g.reglas });
+          const f = b.formato || {}, tipos = ['formato', 'testo', 'impossibile'];
+          guardarReglas(g.reglas, { titoli: f.titoli === 'lato' ? 'lato' : 'sopra', regole: g.reglas.map((_, i) => { const x = (Array.isArray(f.regole) ? f.regole : []).find(y => y && y.n === i + 1) || {}; return { n: i + 1, tipo: tipos.includes(x.tipo) ? x.tipo : 'testo', nota: clip(x.nota, 200) }; }) });
+          return json(res, 200, leerReglas());
+        }
         return json(res, 405, { error: 'no' });
       }
       return await guardados(req, res, url);

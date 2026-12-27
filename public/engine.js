@@ -135,7 +135,40 @@
   }
 
   const refd = (runs, ref) => runs.map(r => Object.assign({}, r, { ref }));
-  function layout(blocks, W, scale, reg, top) {
+  // títulos al costado ("lato"): los títulos van en una columna a la izquierda, a la altura de su contenido
+  const esTit = b => b && typeof b === 'object' && (b.title != null || b.section != null || b.heading != null);
+  const hayLato = bs => (blocksDe(bs)).some(b => esTit(b) && b.lato === true);
+  const blocksDe = bs => (Array.isArray(bs) ? bs : []).flatMap(b => !b || typeof b !== 'object' ? [] : [b].concat(Array.isArray(b.box) ? b.box.flatMap(c => blocksDe(c && c.blocks)) : [], Array.isArray(b.grid) ? b.grid.flat().flatMap(c => blocksDe(c && c.blocks)) : []));
+  function ladoRuns(b, blocks) {
+    const k = b.title != null ? 'title' : b.section != null ? 'section' : 'heading';
+    return refd(styled(parseInline(b[k]), k !== 'heading' || b.b !== false, k !== 'heading' || b.u !== false), { o: b, k, b, blist: blocks });
+  }
+  function correrLineas(lines, C) {
+    for (const l of lines) { if (l.type === 'tbl') l.ind += C; else l.left += C; for (const m of l.marks || []) m.path = m.path.map(c => c.map((v, i) => i % 2 ? v + C : v)); }
+  }
+  function juntarLados(lines, lados, C) {
+    const vacia = l => l.type === 'p' && !l.runs.length, out = lines.slice(0, lados.length ? lados[0].at : lines.length);
+    lados.forEach((ld, q) => {
+      let grupo = lines.slice(ld.at, q + 1 < lados.length ? lados[q + 1].at : lines.length);
+      if (grupo.some(l => !vacia(l))) while (vacia(grupo[0])) grupo.shift();        // el contenido arranca a la altura del título
+      const filas = wrapRuns(ld.runs, C - ld.x - 8).map((r, i) => ({ x: ld.x, runs: r, mark: i === 0 ? ld.mark : null, bi: ld.bi }));
+      let i = 0;
+      for (const l of grupo) {
+        if (l.type !== 'p') while (i < filas.length) out.push({ type: 'p', left: C, runs: [], side: filas[i], bi: filas[i++].bi });
+        if (i < filas.length) l.side = filas[i++];
+        out.push(l);
+      }
+      while (i < filas.length) out.push({ type: 'p', left: C, runs: [], side: filas[i], bi: filas[i++].bi });
+    });
+    return out;
+  }
+
+  function layout(blocks, W, scale, reg, top, lato) {
+    lato = lato || (top !== undefined && hayLato(blocks));
+    const alLado = b => LADO > 0 && esTit(b) && b.lato !== false, lados = [];
+    // ancho de la columna de títulos: lo que piden los títulos, con un tope
+    let LADO = 0;
+    if (lato && W >= 330) { LADO = 1; const an = (blocks || []).filter(alLado).map(b => width(ladoRuns(b, blocks)) + 30); LADO = an.length ? Math.max(70, Math.min(Math.max(...an), W * 0.26, 210)) : 0; W -= LADO; }
     const ctx = { itemX: 36 * scale, lines: [], lastLine: null, pendingConn: null };
     const lv = v => v * scale;
     const MARK = {
@@ -180,7 +213,11 @@
       tag(++bi);
       const dx = (Number(b.dx) || 0) * STEP, sh = v => Math.max(0, Math.min(W - 60, v + dx));
       if (!b || typeof b !== 'object') continue;
-      if (b.title != null) {
+      if (alLado(b)) {
+        numId = null; ctx.pendingConn = null; ctx.itemX = MARK.section.text;
+        const mk = b.section != null ? { abs: b.mark === 'dash' ? 'dash' : b.mark === 'tilde' ? 'tilde' : 'section' } : null;
+        lados.push({ at: ctx.lines.length, runs: ladoRuns(b, blocks), mark: mk, x: b.title != null ? 0 : 18, bi: top ? bi : -1 });
+      } else if (b.title != null) {
         numId = null; ctx.pendingConn = null;
         const center = b.center != null ? b.center : P.titleCenter;
         ctx.lines.push({ type: 'p', left: 0, align: center ? 'center' : null, runs: refd(styled(parseInline(b.title), true, true), { o: b, k: 'title', b, blist: blocks }) });
@@ -227,7 +264,7 @@
         const rowsIn = b.grid.filter(Array.isArray), n = Math.max(1, ...rowsIn.map(r => r.length));
         const ind = Math.max(0, Math.min(W * 0.6, (b.full ? 0 : Math.min(ctx.itemX, lv(36))) + dx)), colW = (W - ind) / n, inner = colW - 18;
         const cellLines = (c, head) => {
-          if (c && typeof c === 'object') return layout(c.blocks || [], inner, Math.min(scale, n > 1 ? 0.5 : 0.75), reg);
+          if (c && typeof c === 'object') return layout(c.blocks || [], inner, Math.min(scale, n > 1 ? 0.5 : 0.75), reg, undefined, lato);
           const t = String(c == null ? '' : c).trim(); if (!t) return [];
           return wrapRuns(styled(parseInline(t), !!head, false), inner).map(r => ({ type: 'p', left: 0, align: head ? 'center' : null, runs: r }));
         };
@@ -243,13 +280,14 @@
         const cols = Array.isArray(b.box) ? b.box : [b.box];
         const ind = Math.max(0, Math.min(W * 0.6, (b.full ? 0 : Math.min(ctx.itemX, lv(36))) + dx));
         const colW = (W - ind) / cols.length, inner = colW - 18;
-        const cells = cols.map(c => layout(c.blocks || [], inner, Math.min(scale, cols.length > 1 ? 0.5 : 0.75), reg));
+        const cells = cols.map(c => layout(c.blocks || [], inner, Math.min(scale, cols.length > 1 ? 0.5 : 0.75), reg, undefined, lato));
         ctx.lines.push({ type: 'tbl', ind, colW, n: cols.length, header: cols.some(c => c.title) ? cols.map(c => c.title || '') : null, headRefs: cols.map(c => ({ o: c, k: 'title', kind: 'boxtitle', b, blist: blocks })), rows: [cells] });
         ctx.lines.push({ type: 'p', left: ctx.itemX, runs: [] });
         numId = null;
       }
     }
     tag(-1);
+    if (LADO) { correrLineas(ctx.lines, LADO); return juntarLados(ctx.lines, lados, LADO); }
     return ctx.lines;
   }
 
@@ -298,7 +336,23 @@
     return `<w:r><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="${251659264 + id}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="column"><wp:posOffset>${e(x0)}</wp:posOffset></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>${e(y0)}</wp:posOffset></wp:positionV><wp:extent cx="${e(w)}" cy="${e(h)}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="${id}" name="Marca ${id}"/><wp:cNvGraphicFramePr/><a:graphic><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp><wps:cNvSpPr/><wps:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${e(w)}" cy="${e(h)}"/></a:xfrm><a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l="0" t="0" r="r" b="b"/><a:pathLst><a:path w="${e(w)}" h="${e(h)}" fill="none">${cmds}</a:path></a:pathLst></a:custGeom><a:noFill/><a:ln w="9525" cap="rnd"><a:solidFill><a:srgbClr val="${INK}"/></a:solidFill><a:round/>${m.arrow ? '<a:tailEnd type="triangle" w="sm" len="sm"/>' : ''}</a:ln></wps:spPr><wps:bodyPr/></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>`;
   }
   let DRAW = true;
+  // listas con algún número al lado de un título: ese renglón no puede usar la numeración de Word, así que toda la lista va escrita
+  let numTexto = {};
+  function buscarNum(ls) { for (const l of ls) { if (l.type === 'tbl') l.rows.forEach(r => r.forEach(buscarNum)); else if (l.side && l.mark && l.mark.abs === 'num') numTexto[l.mark.numId] = 0; } }
+  const SYM = { section: ['Wingdings', 'F0D8'], bullet: ['Symbol', 'F0B7'], tilde: ['Symbol', 'F07E'], diamond: ['Wingdings', 'F077'], square: ['Wingdings', 'F0A7'] };
+  function marcaRun(m) {
+    if (m.abs === 'num') return runXml({ t: (++numTexto[m.numId]) + '.' });
+    const s = SYM[m.abs]; return s ? `<w:r><w:sym w:font="${s[0]}" w:char="${s[1]}"/></w:r>` : runXml({ t: '-' });
+  }
+  function pXmlLado(l) {
+    const tw = v => Math.round(v * 20), sd = l.side, TAB = '<w:r><w:tab/></w:r>', tabs = []; let out = '';
+    const ir = x => { if (x > 0.5) { tabs.push(tw(x)); out += TAB; } };
+    if (sd) { if (sd.mark) { ir(sd.x - 18); out += marcaRun(sd.mark); } ir(sd.x); out += sd.runs.map(r => runXml(r)).join(''); }
+    if (l.runs.length) { if (l.mark) { ir(l.left - 18); out += marcaRun(l.mark); } ir(l.left); out += l.runs.map(r => runXml(r, l.sz)).join(''); }
+    return `<w:p><w:pPr><w:tabs>${[...new Set(tabs)].sort((a, b) => a - b).map(t => `<w:tab w:val="left" w:pos="${t}"/>`).join('')}</w:tabs><w:spacing w:after="0" w:line="259" w:lineRule="auto"/><w:ind w:left="${tw(l.left)}" w:hanging="${tw(l.left)}"/></w:pPr>${DRAW && l.marks ? l.marks.map(markXml).join('') : ''}${out}</w:p>`;
+  }
   function pXml(l) {
+    if (l.side || (l.mark && l.mark.abs === 'num' && l.mark.numId in numTexto)) return pXmlLado(l);
     const tw = v => Math.round(v * 20);
     let num = '', ind = `<w:ind w:left="${tw(l.left)}"/>`;
     if (l.mark) {
@@ -347,6 +401,7 @@
     useProfile(prof); shapeId = 1; DRAW = !(opts && opts.marks === false); IMAGES = (opts && opts.images) || {}; usedImgs = [];
     const reg = registry();
     const lines = layout(blocks, contentW() - 10, 1, reg, true);
+    numTexto = {}; buscarNum(lines);
     const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${linesXml(lines)}<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720" w:header="708" w:footer="708" w:gutter="${P.gutter}"/><w:cols w:space="708"/></w:sectPr></w:body></w:document>`;
     const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${NS}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${P.font}" w:hAnsi="${P.font}" w:eastAsia="${P.font}" w:cs="Times New Roman"/><w:sz w:val="${P.pt * 2}"/><w:szCs w:val="${P.pt * 2}"/><w:lang w:val="it-IT" w:eastAsia="en-US" w:bidi="ar-SA"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="259" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style></w:styles>`;
     const z = new JSZip();
@@ -392,7 +447,8 @@
         const head = l.header ? `<tr>${l.header.map((h, hi) => `<th data-r="${rid(l.headRefs[hi])}">${runsH(refd(parseInline(h), l.headRefs[hi]))}</th>`).join('')}</tr>` : '';
         return `<table class="bx"${bi(l)} style="margin-left:${l.ind}pt;width:${l.colW * l.n}pt">${head}${l.rows.map((r, ri) => `<tr>${r.map((c, ci) => { const rf = l.cellRefs && l.cellRefs[ri] && l.cellRefs[ri][ci]; return `<td style="width:${l.colW}pt"${rf ? ` data-r="${rid(rf)}"` : ''}>${render(c) || '&#8203;'}</td>`; }).join('')}</tr>`).join('')}</table>`;
       }
-      return `<div class="ln"${bi(l)} style="padding-left:${l.left}pt${l.align === 'center' ? ';text-align:center' : ''}">${markH(l.mark)}${DRAW && l.marks ? l.marks.map(svgMark).join('') : ''}${runsH(l.runs) || '&#8203;'}</div>`;
+      const lado = l.side ? `<span class="lado"${bi(l.side)} style="left:${l.side.x}pt">${markH(l.side.mark)}${runsH(l.side.runs)}</span>` : '';
+      return `<div class="ln"${bi(l)} style="padding-left:${l.left}pt${l.align === 'center' ? ';text-align:center' : ''}">${lado}${markH(l.mark)}${DRAW && l.marks ? l.marks.map(svgMark).join('') : ''}${runsH(l.runs) || '&#8203;'}</div>`;
     }).join('');
     return { html: render(lines), refs, font: P.css, pt: P.pt, lh: P.lh / P.pt, gutter: P.gutter / 20 };
   }
@@ -411,7 +467,7 @@
         cur.t += r.t; x += w;
       }
     });
-    walk(layout(blocks, contentW() - 10, 1, registry()));
+    walk(layout(blocks, contentW() - 10, 1, registry(), false));
     return out;
   }
   const api = { layout, buildDocx, previewHtml, parseInline, useProfile, positions };

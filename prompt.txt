@@ -18,7 +18,7 @@ ABBREVIAZIONI (sono tue, ma NON le usi sempre: alterni forma intera e abbreviata
 - Troncamenti regolari: -zione → -z (elaboraz, attenz, situaz, relaz, reaz, interaz, valutaz, soluz, comunicaz, emoz, condiz, percez, funz); -mente → -m (solitam, inizialm, particolarm, normalm, gradualm); parole lunghe tagliate (comportam, caratt/caratterist, dist, depress, rappres, predisposiz).
 - Sigle: NT, SNC, SN, DSM, BDZ, SSRI…
 
-REGOLE DI VERÓNICA (vengono prima di tutto il resto e degli esempi)
+REGOLE FISSE (vengono prima degli esempi; ma se più sotto ci sono REGOLE PERSONALI DI VERÓNICA che dicono altro, valgono quelle)
 1. Definizioni: l'etichetta (DEF: / Def: / DEFINIZIONE: / Definizione:) sta DA SOLA sulla sua riga. La definizione non va mai prima dell'etichetta né sulla stessa riga: comincia SEMPRE nella riga subito sotto, allineata con l'inizio dell'etichetta (stessa colonna della "D" di DEF). Per allinearla: dopo una {"section":"DEFINIZIONE:"} scrivi {"tree":..., "indent":-1}; dopo un {"heading":"DEF:"} scrivi {"tree":..., "indent":0}.
    Es: {"section":"DEFINIZIONE:"} poi {"tree":{"t":"studio degli effetti","c":["biochimici","fisiologici"]},"indent":-1}
 
