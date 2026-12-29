@@ -97,6 +97,15 @@ details .in{display:grid;gap:14px;padding:4px 0 8px}
 #aprmsg{font-size:18px;color:var(--mute);max-width:62ch}#aprlista{display:grid}#aprlista:empty{display:none}
 .prop{border-top:1px solid var(--line);padding:22px 0;display:grid;gap:8px}.prop b{font:700 22px/1.25 var(--tit)}.prop small{color:var(--mute);font-size:15px}.prop div{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 
+/* comparar con el Word corregido */
+.ancho{max-width:1040px}#compmsg{font:700 22px/1.25 var(--tit);color:var(--ink);max-width:none}#compmsg:empty{display:none}#compmsg.err{color:var(--err);font:600 17px/1.4 var(--txt)}
+#complista{display:grid}#complista:empty{display:none}#complista>h3{font-size:22px;margin:26px 0 4px}
+.dif{border-top:1px solid var(--line);padding:24px 0;display:grid;gap:14px}.dif h4{margin:0;font:700 21px/1.25 var(--tit);text-wrap:balance}
+.par{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;font:16px/1.4 Carlito,Calibri,sans-serif}.par>*{padding:10px 14px;border-radius:8px;overflow-wrap:anywhere}.par .a{background:var(--mesa)}.par .d{background:var(--soft)}
+.par small{display:block;font:600 14px/1.4 var(--txt);color:var(--mute);margin-bottom:4px}.par p{font:inherit;color:inherit;max-width:none}.par i{font-style:normal;color:var(--mute)}
+.dif .f textarea{min-height:52px;field-sizing:content}.dif .acc{display:flex;gap:8px;flex-wrap:wrap}.dif .res{font-weight:600;display:flex;gap:8px;align-items:flex-start}.dif .res svg{width:20px;height:20px;flex:none;margin-top:2px}.dif .res.si{color:var(--ok)}.dif .res.no{color:var(--mute)}
+@media(max-width:600px){.par{grid-template-columns:minmax(0,1fr)}}
+
 /* hoja abierta */
 #work{background:var(--mesa);min-height:100vh}
 .wrap{display:grid;grid-template-columns:minmax(0,1fr);align-items:start}.wrap.conpanel{grid-template-columns:minmax(0,1fr) 340px}
@@ -223,6 +232,13 @@ details .in{display:grid;gap:14px;padding:4px 0 8px}
 <section class="pag" id="aprv" hidden><h2>Costumbres que noté</h2>
   <div class="cuerpo" id="apr"><p id="aprmsg" role="status"></p><div id="aprlista"></div><div><button class="ib" id="aprbtn" type="button" hidden>Buscar costumbres ahora</button></div></div>
 </section>
+<section class="pag" id="compv" hidden>
+  <div class="hh"><h2>Compará con tu Word</h2><button class="ib" id="compvolver" type="button">Volver a la hoja</button></div>
+  <div class="cuerpo ancho"><p>Subí el Word de <b id="comptit"></b> como lo dejaste vos. Busco qué cambiaste y te pregunto, una por una, si lo hago siempre.</p>
+    <label class="drop" id="compdrop" tabindex="0"><input type="file" id="compfile" accept=".docx" aria-label="Word corregido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 15v5h16v-5"/></svg><b>Soltá acá tu Word corregido</b><span>o tocá para elegirlo (.docx)</span></label>
+    <p id="compmsg" role="status"></p><div id="complista"></div>
+    <p class="note">Comparo el texto, el orden, los corrimientos, las tablas y el formato. Las flechas y las imágenes que muevas en Word no las veo.</p></div>
+</section>
 <main class="wrap" id="work" hidden>
   <section class="desk vacia" id="desk" aria-label="La hoja">
     <div class="hbar">
@@ -230,6 +246,7 @@ details .in{display:grid;gap:14px;padding:4px 0 8px}
       <button class="ib" id="addbtn" aria-label="Agregar" title="Agregar" aria-haspopup="true" aria-expanded="false" disabled><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg><span class="t">Agregar</span></button>
       <button class="ib" id="undo" aria-label="Deshacer" title="Deshacer" disabled><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h8a4 4 0 0 1 0 8H8M4 8l3-3M4 8l3 3"/></svg><span class="t">Deshacer</span></button>
       <button class="ib" id="verbtn" aria-label="Versiones" title="Versiones" aria-haspopup="true" aria-expanded="false" disabled><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/></svg><span class="t">Versiones</span></button>
+      <button class="ib" id="compbtn" type="button" aria-label="Subir corregido" title="Subir el Word que corregiste"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 15v5h16v-5"/></svg><span class="t">Subir corregido</span></button>
       <button class="ib" id="panelbtn" aria-label="Panel" title="Panel" type="button" aria-expanded="false" aria-controls="panel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16v14H4zM15 5v14"/></svg><span class="t">Panel</span></button>
       <button class="ib pri" id="dl" aria-label="Descargar Word" title="Descargar Word" disabled><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10M6 9l4 4 4-4M4 16h12"/></svg><span>Descargar<span class="t"> Word</span></span></button>
       <div class="menu" id="vermenu" hidden>
@@ -314,6 +331,7 @@ details .in{display:grid;gap:14px;padding:4px 0 8px}
 <script src="vendor/pdf.worker.min.js"></script>
 <script src="vendor/pdf.min.js"></script>
 <script src="engine.js"></script>
+<script src="comparar.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -551,7 +569,7 @@ function show() {
   const has = blocks.length > 0 && !busy, on = has && sel.length > 0;
   $('up').disabled = !on || (fsel.length ? fsel.length > 1 : sel[0] === 0); $('down').disabled = !on || (fsel.length ? fsel.length > 1 : sel[sel.length - 1] === blocks.length - 1);
   $('varios').classList.toggle('act', varios); $('varios').setAttribute('aria-pressed', String(varios));
-  $('addbtn').disabled = !has; $('undo').disabled = !pila.length || busy; $('enviar').disabled = busy || !sample; $('dl').disabled = !blocks.length || busy;
+  $('addbtn').disabled = !has; $('compbtn').disabled = !has; $('undo').disabled = !pila.length || busy; $('enviar').disabled = busy || !sample; $('dl').disabled = !blocks.length || busy;
   $('desk').classList.toggle('vacia', !blocks.length); verMat(); verPanel();
   $('donde').textContent = on ? 'Se agrega debajo de lo seleccionado' : 'Se agrega al final de la hoja';
   const fr = vivos(), txtF = f => String(f.o[f.k] == null ? '' : f.o[f.k]).replace(/\*\*|__/g, '').slice(0, 40);
@@ -575,11 +593,11 @@ let actual = null, gT = 0, guardando = Promise.resolve();
 const api = async (url, method, body) => { const r = await fetch(url, { method: method || 'GET', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined }); if (r.status === 401) { pedirClave(); throw { auth: true, message: 'Entrá con la contraseña.' }; } if (!r.ok) { let m = 'Error del servidor.'; try { m = (await r.json()).error || m; } catch (e) { } throw { message: m }; } return r.json(); };
 const tituloDe = () => String((blocks.find(b => b.title) || {}).title || $('titulo').value || 'Resumen sin título').replace(/\*\*|__/g, '').replace(/:\s*$/, '').trim().slice(0, 120);
 const marcaG = t => { $('guardado').textContent = t; };
-async function guardarYa(version) {
+async function guardarYa(version, bajada) {
   clearTimeout(gT); if (!blocks.length && !actual) return;
   guardando = guardando.then(async () => {
     try {
-      const datos = { titulo: tituloDe(), materia: $('materia').value, blocks: compacto() }; if (version) datos.version = version; const pn = pedidosN; pedidosN = []; if (pn.length) datos.pedidos = pn;
+      const datos = { titulo: tituloDe(), materia: $('materia').value, blocks: compacto() }; if (version) datos.version = version; if (bajada) datos.bajada = true; const pn = pedidosN; pedidosN = []; if (pn.length) datos.pedidos = pn;
       if (version === 'Generado por Claude') datos.material = material;
       if (!actual) { datos.material = material; actual = (await api('/api/resumenes', 'POST', datos)).id; subirImgs(); }
       else await api('/api/resumenes/' + actual, 'PUT', datos);
@@ -599,7 +617,7 @@ $('mats').onclick = e => { const b = e.target.closest('[data-m]'); if (!b || bus
 function tab(t) { $('panel').dataset.t = t; for (const b of $('panel').querySelectorAll('[data-tab]')) b.setAttribute('aria-pressed', String(b.dataset.tab === t)); }
 for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => tab(b.dataset.tab);
 $('ejem').onclick = e => { const b = e.target.closest('button'); if (b) { $('reglanueva').value = b.textContent; $('reglanueva').focus(); } };
-const VISTAS = ['home', 'work', 'reglasv', 'aprv']; let vistaAct = '', trabajo = false, procesando = false;
+const VISTAS = ['home', 'work', 'reglasv', 'aprv', 'compv']; let vistaAct = '', trabajo = false, procesando = false;
 const pref = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { } return null; };
 let panelAb = pref('rv-panel') === '1' && innerWidth > 900;
 function verPanel() { const ab = procesando || !blocks.length || panelAb, w = $('work').classList; w.toggle('conpanel', ab); w.toggle('armar', !blocks.length && !procesando); w.toggle('procesa', procesando); if (procesando || !blocks.length) tab('material'); $('panelbtn').setAttribute('aria-expanded', String(ab)); $('panelbtn').disabled = procesando; }
@@ -612,7 +630,7 @@ $('achicar').onclick = () => { const c = !$('app').classList.contains('chico'); 
 function vista(v) {
   vistaAct = v; for (const x of VISTAS) $(x).hidden = x !== v;
   $(v === 'reglasv' ? 'reglascasa' : 'reglaspanel').append($('reglasbox')); pintarReglas();
-  for (const b of $('nav').querySelectorAll('[data-v]')) { if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); if (b.dataset.v === 'work') b.hidden = !trabajo; }
+  for (const b of $('nav').querySelectorAll('[data-v]')) { if (b.dataset.v === (v === 'compv' ? 'work' : v)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); if (b.dataset.v === 'work') b.hidden = !trabajo; }
   window.scrollTo(0, 0); if (v === 'work') { verPanel(); requestAnimationFrame(fit); }
 }
 async function ir(v) { if (busy || !sample || v === vistaAct) return; if (v === 'home') return irHome(); cerrarEd(); if (vistaAct === 'work') await guardarYa(); vista(v); if (v === 'work') show(); if (v === 'aprv') aprender(); }
@@ -934,7 +952,7 @@ pintarReglas();
 let aprE = null, aprOcup = false;
 function pintarApr(aviso) {
   const e = aprE; if (!e) return; const np = e.propuestas.length; $('aprn').hidden = !np; $('aprn').textContent = np; $('noto').hidden = !np; $('nototxt').textContent = np === 1 ? 'Noté una costumbre tuya. ¿La hago siempre?' : `Noté ${np} costumbres tuyas. ¿Las hago siempre?`; const L = $('aprlista'); L.innerHTML = '';
-  $('aprmsg').textContent = aviso || (!e.corregidos ? 'Cuando corrijas un resumen acá adentro, miro qué cambiaste. Si repetís el mismo cambio en varios, te pregunto si lo hago siempre.' : aprOcup ? 'Mirando qué cambios se repiten en tus resúmenes…' : e.corregidos < e.minimo ? `Corregiste ${e.corregidos} resumen. Con ${e.minimo} o más empiezo a buscar qué cambios repetís.` : e.propuestas.length ? 'Noté que hacés esto seguido. ¿Lo hago siempre?' : e.nuevo ? 'Hay cambios nuevos para mirar.' : `Miré ${e.corregidos} resúmenes corregidos y no encontré costumbres nuevas.`);
+  $('aprmsg').textContent = aviso || (!e.corregidos ? 'Cuando corrijas un resumen, acá adentro o subiendo tu Word con “Subir corregido”, miro qué cambiaste. Si repetís el mismo cambio en varios, te pregunto si lo hago siempre.' : aprOcup ? 'Mirando qué cambios se repiten en tus resúmenes…' : e.corregidos < e.minimo ? `Corregiste ${e.corregidos} resumen. Con ${e.minimo} o más empiezo a buscar qué cambios repetís.` : e.propuestas.length ? 'Noté que hacés esto seguido. ¿Lo hago siempre?' : e.nuevo ? 'Hay cambios nuevos para mirar.' : `Miré ${e.corregidos} resúmenes corregidos y no encontré costumbres nuevas.`);
   $('aprbtn').hidden = !e.nuevo || aprOcup;
   for (const p of e.propuestas) {
     const d = document.createElement('div'); d.className = 'prop'; const t = document.createElement('b'); t.textContent = p.texto; const s = document.createElement('small'); s.textContent = [p.porque, 'Lo vi en: ' + p.en.join(', ') + '.'].filter(Boolean).join(' ');
@@ -958,6 +976,80 @@ async function aprender(aMano) {
   } catch (e) { aprOcup = false; if (!(e && e.auth) && aprE) pintarApr((e && e.message) || 'No pude revisar los cambios.'); }
 }
 $('aprbtn').onclick = () => aprender(true);
+
+// ---- comparar con el Word que corrigió afuera: diferencias, y las que confirma quedan como reglas
+let externa = null, compOcup = false;
+const partesDocx = async z => { const g = n => z.file(n) ? z.file(n).async('string') : ''; const doc = await g('word/document.xml'); if (!doc) throw 0; return Comparar.lineas({ doc, num: await g('word/numbering.xml'), est: await g('word/styles.xml') }); };
+const compMsg = (t, mal) => { $('compmsg').textContent = t || ''; $('compmsg').className = mal ? 'err' : ''; };
+// "(2) - {negrita: texto}" -> renglón legible, con su corrimiento y el formato dicho en palabras
+function renglon(t) {
+  const p = document.createElement('p'), m = t.match(/^((?:\[[^\]]*\] )*)(?:\((\d+)\) )?(.*)$/); p.style.paddingLeft = Math.min(+m[2] || 0, 10) * 10 + 'px';
+  const poner = (x, gris) => { const e = document.createElement(gris ? 'i' : 'span'); e.textContent = x; p.append(e); return e; };
+  if (m[1]) poner(m[1].replace(/[\[\]]/g, '').trim() + ': ', true); if (m[3] === '(renglón vacío)') { poner('renglón vacío', true); return p; }
+  let resto = m[3], x; const re = /\{([^:{}]+): ([^}]*)\}/g; let i = 0;
+  while ((x = re.exec(resto))) {
+    if (x.index > i) poner(resto.slice(i, x.index)); const e = poner(x[2]), f = x[1]; i = re.lastIndex;
+    if (/negrita/.test(f)) e.style.fontWeight = 700; if (/cursiva/.test(f)) e.style.fontStyle = 'italic'; if (/subrayado/.test(f)) e.style.textDecoration = 'underline';
+    const raro = f.split(', ').filter(y => !/^(negrita|cursiva|subrayado)$/.test(y)).map(y => { const c = y.match(/^color ([0-9A-F]{6})$/); if (c) { const q = parseInt(c[1], 16), R = q >> 16, G = q >> 8 & 255, B = q & 255; return R > 150 && G < 90 && B < 90 ? 'en rojo' : B > 130 && R < 110 ? 'en azul' : G > 110 && R < 110 ? 'en verde' : 'con otro color'; } return /^resaltado/.test(y) ? 'resaltado' : y; });
+    if (raro.length) poner(' (' + raro.join(', ') + ')', true);
+  }
+  if (i < resto.length) poner(resto.slice(i)); return p;
+}
+function pintarComp(aviso) {
+  const L = $('complista'); L.innerHTML = ''; const e = externa; $('compdrop').hidden = compOcup; if (!e || compOcup) return;
+  const nodo = (t, c, x) => { const q = document.createElement(t); if (c) q.className = c; if (x) q.textContent = x; return q; };
+  const pares = ns => { const f = document.createDocumentFragment(), hacer = n => { const t = e.cambios[n - 1], d = nodo('div', 'par'); for (const [c, h, l, v] of [['a', 'Como lo hizo la app', t.menos, 'No estaba'], ['d', 'Como lo dejaste vos', t.mas, 'Lo sacaste']]) { const q = nodo('div', c); q.append(nodo('small', '', h)); if (l.length) l.slice(0, 8).forEach(x => q.append(renglon(x))); else q.append(nodo('i', '', v)); if (l.length > 8) q.append(nodo('i', '', `y ${l.length - 8} renglones más`)); d.append(q); } return d; };
+    ns.slice(0, 2).forEach(n => f.append(hacer(n))); if (ns.length > 2) { const d = nodo('details'), s = nodo('summary', '', ns.length === 3 ? 'Ver 1 más' : `Ver ${ns.length - 2} más`); d.append(s); d.ontoggle = () => { if (d.open && d.children.length === 1) { const i = nodo('div', 'in'); ns.slice(2).forEach(n => i.append(hacer(n))); d.append(i); } }; f.append(d); } return f; };
+  const ds = e.diferencias || [], con = ds.map((d, n) => ({ d, n })).filter(x => x.d.regla), sin = ds.filter(d => !d.regla), vistos = new Set(ds.flatMap(d => d.cambios)), otros = e.cambios.map((_, i) => i + 1).filter(n => !vistos.has(n)), faltan = con.filter(x => !x.d.estado).length;
+  if (!e.cambios.length) compMsg('No encontré diferencias: este Word está igual al que te di.');
+  else if (!e.diferencias) { compMsg(aviso || `Encontré ${e.cambios.length} ${e.cambios.length === 1 ? 'cambio' : 'cambios'}, pero no pude terminar de analizarlos.`, true); const b = nodo('button', 'btn', 'Analizar de nuevo'); b.type = 'button'; b.onclick = analizarComp; const d = nodo('div'); d.append(b); L.append(d); }
+  else compMsg(aviso || (faltan ? `Cambiaste ${con.length === 1 ? 'una cosa que puedo' : con.length + ' cosas que puedo'} hacer siempre. ${faltan === con.length ? '¿Cuáles querés?' : `${faltan === 1 ? 'Queda' : 'Quedan'} ${faltan} por responder.`}` : con.length ? 'Listo: ya respondiste todo. Los próximos resúmenes siguen tus reglas.' : 'Tus cambios son propios de este capítulo: no hay reglas nuevas para guardar.'));
+  for (const { d, n } of con) {
+    const q = nodo('div', 'dif'); q.append(nodo('h4', '', d.que), pares(d.cambios));
+    if (d.estado) { const x = nodo('p', 'res ' + (d.estado === 'regla' ? 'si' : 'no')); x.innerHTML = icono(d.estado === 'regla' ? ISI : IX); x.append(nodo('span', '', d.estado === 'regla' ? 'Regla guardada: ' + d.regla : 'Solo en este resumen')); q.append(x); }
+    else {
+      const f = nodo('label', 'f', 'Regla para los próximos resúmenes'), t = nodo('textarea'); t.value = d.regla; t.maxLength = 400; t.rows = 1; f.append(t);
+      const a = nodo('div', 'acc'); for (const [op, tx, c] of [['aceptar', 'Sí, hacelo siempre', 'btn'], ['descartar', 'No, solo en este resumen', 'ib']]) { const b = nodo('button', c, tx); b.type = 'button'; b.onclick = () => responderComp(op, n, t.value.trim() || d.regla, a); a.append(b); }
+      q.append(f, a);
+    }
+    L.append(q);
+  }
+  if (e.diferencias && sin.length + otros.length) {
+    L.append(nodo('h3', '', 'Cambios solo de este capítulo'));
+    for (const d of sin) { const q = nodo('div', 'dif'); q.append(nodo('h4', '', d.que), pares(d.cambios)); L.append(q); }
+    if (otros.length) { const q = nodo('div', 'dif'); q.append(nodo('h4', '', 'Otros cambios'), pares(otros)); L.append(q); }
+  }
+}
+const rutaExt = () => '/api/resumenes/' + actual + '/externa';
+async function responderComp(op, n, texto, caja) {
+  for (const b of caja.children) b.disabled = true;
+  try {
+    externa = (await api(rutaExt(), 'POST', { op, n, texto })).externa; pintarComp();
+    if (op === 'aceptar') { recibirReglas(await api('/api/reglas')); const f = await entenderReglas(), i = reglas.indexOf(externa.diferencias[n].regla), x = f && f.regole[i]; if (x && x.tipo === 'impossibile' && vistaAct === 'compv') pintarComp('Guardé la regla, pero la app no la puede cumplir. ' + (x.nota || '')); }
+  } catch (e) { for (const b of caja.children) b.disabled = false; compMsg((e && e.message) || 'No se pudo guardar. Probá de nuevo.', true); }
+}
+async function analizarComp() {
+  const id = actual; compOcup = true; pintarComp(); compMsg(`Encontré ${externa.cambios.length} ${externa.cambios.length === 1 ? 'cambio' : 'cambios'}. Mirando qué quisiste hacer…`); let mal = '';
+  try { const r = parseJson((await sample({ tipo: 'comparar', id }, {})).text); if (!r || !Array.isArray(r.diferencias)) throw 0; const x = (await api('/api/resumenes/' + id + '/externa', 'POST', { op: 'diferencias', diferencias: r.diferencias })).externa; if (id === actual) externa = x; }
+  catch (e) { mal = (e && e.message) || ''; }
+  compOcup = false; if (id === actual) pintarComp(mal);
+}
+async function comparar(f) {
+  if (!f || compOcup || !actual) return; if (!/\.docx$/i.test(f.name)) return compMsg('Tiene que ser un Word (.docx). Si lo tenés en otro formato, guardalo como Word y subilo.', true);
+  externa = null; compOcup = true; pintarComp(); compMsg('Leyendo tu Word…'); let sigue = false;
+  try {
+    let despues; try { despues = await partesDocx(await JSZip.loadAsync(await f.arrayBuffer())); } catch (e) { throw { message: 'No pude leer ese archivo. Abrilo en Word, guardalo de nuevo como .docx y volvé a subirlo.' }; }
+    const g = await api('/api/resumenes/' + actual), bs = JSON.parse(JSON.stringify(g.bajada || g.blocks)), antes = await partesDocx(VEngine.buildDocx(JSZip, bs, g.materia === 'sviluppo' ? 'times' : 'calibri', { marks: true, images: imgs }));
+    externa = (await api(rutaExt(), 'POST', { op: 'comparar', nombre: f.name, antes, despues })).externa; sigue = externa.cambios.length > 0;
+  } catch (e) { compOcup = false; pintarComp(); return compMsg((e && e.message) || 'No pude comparar. Probá de nuevo.', true); }
+  compOcup = false; if (sigue) await analizarComp(); else pintarComp();
+}
+$('compbtn').onclick = async () => { if (busy || !blocks.length) return; cerrarEd(); await guardarYa(); $('comptit').textContent = '“' + tituloDe() + '”'; compMsg(''); externa = null; vista('compv'); if (compOcup) return; pintarComp(); try { const id = actual, g = await api('/api/resumenes/' + id); if (id === actual && !compOcup && !externa) { externa = g.externa || null; pintarComp(); } } catch (e) { } };
+$('compvolver').onclick = () => { vista('work'); show(); };
+$('compfile').onchange = e => { comparar(e.target.files[0]); e.target.value = ''; };
+$('compdrop').ondragover = e => { e.preventDefault(); $('compdrop').classList.add('over'); }; $('compdrop').ondragleave = () => $('compdrop').classList.remove('over');
+$('compdrop').ondrop = e => { e.preventDefault(); $('compdrop').classList.remove('over'); comparar(e.dataTransfer.files[0]); };
+$('compdrop').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('compfile').click(); } };
 
 // ---- chat para pedir cambios
 function burbuja(de, texto) { const p = document.createElement('p'); p.className = de; p.textContent = texto; $('msgs').append(p); $('msgs').scrollTop = 1e9; return p; }
@@ -1054,7 +1146,8 @@ $('dl').onclick = async () => {
   try {
     const blob = await VEngine.buildDocx(JSZip, blocks, prof(), { marks: $('marks').checked, images: imgs }).generateAsync({ type: 'blob' });
     await downloads.save({ filename: name + '.docx', data: blob });
-    status('Word guardado.', 'ok');
+    status('Word guardado.', 'ok'); await guardarYa(undefined, true);
+    if (!charla.avisado) { charla.avisado = true; burbuja('c', 'Si corregís el Word por tu cuenta, subilo con “Subir corregido”: miro qué cambiaste y te pregunto si lo hago siempre.'); }
   } catch (e) { if (e && e.code !== 'declined') status('No se pudo guardar el Word (' + ((e && e.code) || 'error') + ').', 'err'); }
 };
 

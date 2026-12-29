@@ -26,7 +26,8 @@ Los resúmenes, sus versiones, sus imágenes y las reglas de Verónica se guarda
 4. **Revisión**: segunda pasada que agrega lo importante que falte.
 5. **Control de las reglas**: el programa pone los títulos donde dice la regla y Claude controla las demás una por una; avisa las que no se cumplieron o no se pueden cumplir.
 6. **Aprendizaje**: compara lo que generó la app con lo que Verónica dejó; lo que se repite en 2 o más resúmenes se propone en la pantalla de inicio como regla, y ella decide (`aprendizaje.json`).
-7. **Panel de estilo**: compara el resultado con los números medidos en los resúmenes de Verónica.
+7. **Subir corregido**: compara el Word que se descargó con el que Verónica corrigió afuera (`public/comparar.js`), le muestra cada diferencia y las que confirma quedan como reglas.
+8. **Panel de estilo**: compara el resultado con los números medidos en los resúmenes de Verónica.
 
 ## Archivos
 - `server.js`: servidor (contraseña, llamadas a Claude en streaming, archivos estáticos).
@@ -34,3 +35,7 @@ Los resúmenes, sus versiones, sus imágenes y las reglas de Verónica se guarda
 - `examples.json`: pasajes reales de sus resúmenes, por materia, convertidos al formato de la app.
 - `public/engine.js`: motor que arma la hoja y el .docx (escalera, conectores, marcas).
 - `public/index.html`: la página.
+
+## Pruebas
+
+`npm test` (lectura y comparación de Word, y servidor).
